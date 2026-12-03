@@ -34,6 +34,7 @@ create table public.tasks (
   title        text not null check (char_length(trim(title)) > 0),
   description  text not null default '',
   is_completed boolean not null default false,
+  is_priority  boolean not null default false,
   start_date   date,
   end_date     date,
   created_at   timestamptz not null default now(),
@@ -193,7 +194,8 @@ create function public.create_task(
   p_description text,
   p_start_date  date,
   p_end_date    date,
-  p_tag_ids     uuid[]
+  p_tag_ids     uuid[],
+  p_is_priority boolean default false
 )
 returns uuid
 language plpgsql
@@ -211,8 +213,14 @@ begin
     raise exception 'A tarefa tem de ter pelo menos uma área.';
   end if;
 
-  insert into public.tasks (title, description, start_date, end_date)
-  values (p_title, coalesce(p_description, ''), p_start_date, p_end_date)
+  insert into public.tasks (title, description, start_date, end_date, is_priority)
+  values (
+    p_title,
+    coalesce(p_description, ''),
+    p_start_date,
+    p_end_date,
+    coalesce(p_is_priority, false)
+  )
   returning id into v_task_id;
 
   insert into public.task_tags (task_id, tag_id)
@@ -230,7 +238,8 @@ create function public.update_task(
   p_description text,
   p_start_date  date,
   p_end_date    date,
-  p_tag_ids     uuid[]
+  p_tag_ids     uuid[],
+  p_is_priority boolean default false
 )
 returns void
 language plpgsql
@@ -250,7 +259,8 @@ begin
   set title = p_title,
       description = coalesce(p_description, ''),
       start_date = p_start_date,
-      end_date = p_end_date
+      end_date = p_end_date,
+      is_priority = coalesce(p_is_priority, false)
   where id = p_task_id;
 
   if not found then
@@ -266,10 +276,10 @@ begin
 end;
 $$;
 
-revoke execute on function public.create_task(text, text, date, date, uuid[]) from public, anon;
-revoke execute on function public.update_task(uuid, text, text, date, date, uuid[]) from public, anon;
-grant execute on function public.create_task(text, text, date, date, uuid[]) to authenticated;
-grant execute on function public.update_task(uuid, text, text, date, date, uuid[]) to authenticated;
+revoke execute on function public.create_task(text, text, date, date, uuid[], boolean) from public, anon;
+revoke execute on function public.update_task(uuid, text, text, date, date, uuid[], boolean) from public, anon;
+grant execute on function public.create_task(text, text, date, date, uuid[], boolean) to authenticated;
+grant execute on function public.update_task(uuid, text, text, date, date, uuid[], boolean) to authenticated;
 
 
 -- 4. NOVA CONTA: PERFIL + TAREFA DE BOAS-VINDAS ------------------------------
@@ -304,8 +314,9 @@ begin
     new.id,
     'Explorar a app',
     'Bem-vindo ao Gestor de Tarefas! Esta tarefa foi criada automaticamente '
-    || 'com a tua conta. Experimenta marcá-la como concluída, editar o título '
-    || 'e a descrição, abrir os detalhes na seta e, no fim, apagá-la.',
+    || 'com a tua conta. Experimenta marcá-la como concluída ou prioritária '
+    || '(na estrela), abri-la no título para ver os detalhes e editá-la, '
+    || 'vê-la no calendário e, no fim, apagá-la.',
     current_date,
     current_date
   )

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { useAuth } from "../contexts/AuthContext";
 import Avatar from "../components/Avatar";
 import Button from "../components/Button";
@@ -38,6 +39,7 @@ function Profile() {
 
     try {
       await updateProfile({ name: name.trim(), bio: bio.trim() });
+      toast.success("Perfil guardado.");
       setIsEditing(false);
     } catch (err) {
       setError(err.message);

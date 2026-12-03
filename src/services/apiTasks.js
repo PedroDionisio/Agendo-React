@@ -8,6 +8,7 @@ function toTask(row) {
     title: row.title,
     description: row.description,
     isCompleted: row.is_completed,
+    isPriority: row.is_priority,
     startDate: row.start_date,
     endDate: row.end_date,
     tags: [...row.tags].sort((a, b) => a.name.localeCompare(b.name)),
@@ -20,6 +21,7 @@ function toRow(changes) {
   if ("title" in changes) row.title = changes.title;
   if ("description" in changes) row.description = changes.description;
   if ("isCompleted" in changes) row.is_completed = changes.isCompleted;
+  if ("isPriority" in changes) row.is_priority = changes.isPriority;
   return row;
 }
 
@@ -39,6 +41,7 @@ export async function createTask({
   startDate,
   endDate,
   tagIds,
+  isPriority,
 }) {
   const { data, error } = await supabase.rpc("create_task", {
     p_title: title,
@@ -46,6 +49,7 @@ export async function createTask({
     p_start_date: startDate,
     p_end_date: endDate,
     p_tag_ids: tagIds,
+    p_is_priority: isPriority,
   });
 
   if (error) throw new Error("Não foi possível criar a tarefa.");
@@ -69,7 +73,7 @@ export async function deleteTask(taskId) {
 
 export async function editTask(
   taskId,
-  { title, description, startDate, endDate, tagIds },
+  { title, description, startDate, endDate, tagIds, isPriority },
 ) {
   const { error } = await supabase.rpc("update_task", {
     p_task_id: taskId,
@@ -78,6 +82,7 @@ export async function editTask(
     p_start_date: startDate,
     p_end_date: endDate,
     p_tag_ids: tagIds,
+    p_is_priority: isPriority,
   });
 
   if (error) throw new Error("Não foi possível guardar a tarefa.");

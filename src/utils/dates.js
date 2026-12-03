@@ -45,3 +45,7 @@ export function formatDateRange(startDate, endDate) {
 export function isOverdue(task) {
   return !task.isCompleted && Boolean(task.endDate) && task.endDate < todayISO();
 }
+
+export function isOnDay(task, day) {
+  return Boolean(task.startDate) && task.startDate <= day && day <= task.endDate;
+}

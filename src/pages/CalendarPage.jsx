@@ -7,14 +7,16 @@ import classicThemePlugin from "@fullcalendar/react/themes/classic";
 import ptLocale from "@fullcalendar/react/locales/pt";
 import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/classic/theme.css";
-import { Check } from "lucide-react";
+import { Check, Star } from "lucide-react";
 import ErrorMessage from "../components/ErrorMessage";
 import Loader from "../components/Loader";
+import PriorityBadge from "../components/PriorityBadge";
 import TagBadge from "../components/TagBadge";
 import TaskDots from "../components/TaskDots";
 import TaskDates from "../components/TaskDates";
 import Title from "../components/Title";
 import { useTasks } from "../hooks/useTasks";
+import { taskPath } from "../utils/taskUrl";
 import { getDayStatus, tasksOnDay } from "../utils/calendarStatus";
 import { formatDateRange, todayISO, toISODate } from "../utils/dates";
 
@@ -35,6 +37,10 @@ function CalendarPage() {
       parts.push(
         `${status.completed} ${status.completed === 1 ? "concluída" : "concluídas"}`,
       );
+    if (status.priority)
+      parts.push(
+        `${status.priority} ${status.priority === 1 ? "prioritária" : "prioritárias"}`,
+      );
     return parts.join(", ");
   }
 
@@ -43,7 +49,16 @@ function CalendarPage() {
 
     return (
       <span className="flex flex-col items-center gap-1">
-        <span>{text}</span>
+        <span className="inline-flex items-center gap-0.5">
+          {status?.priority > 0 && (
+            <Star
+              size={10}
+              aria-hidden="true"
+              className="fill-amber-400 text-amber-600"
+            />
+          )}
+          {text}
+        </span>
         <TaskDots
           pending={status?.pending ?? 0}
           completed={status?.completed ?? 0}
@@ -77,6 +92,14 @@ function CalendarPage() {
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-green-600" />
             Concluída
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Star
+              size={12}
+              aria-hidden="true"
+              className="fill-amber-400 text-amber-600"
+            />
+            Prioritária por concluir
           </span>
         </p>
       </div>
@@ -140,7 +163,7 @@ function CalendarPage() {
                 </span>
                 <div className="min-w-0 flex-1 space-y-1">
                   <Link
-                    to={`/tarefas/${task.id}`}
+                    to={taskPath(task)}
                     className={`block truncate font-medium hover:underline ${
                       task.isCompleted
                         ? "text-muted line-through decoration-accent decoration-2"
@@ -151,6 +174,7 @@ function CalendarPage() {
                   </Link>
                   <div className="flex flex-wrap items-center gap-2 text-xs">
                     <TaskDates task={task} />
+                    {task.isPriority && <PriorityBadge />}
                     {task.tags.map((tag) => (
                       <TagBadge key={tag.id}>{tag.name}</TagBadge>
                     ))}

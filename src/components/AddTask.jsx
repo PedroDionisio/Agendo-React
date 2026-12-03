@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import Button from "./Button";
 import DateRangeFields from "./DateRangeFields";
+import PriorityToggle from "./PriorityToggle";
 import TagPicker from "./TagPicker";
 import { useCreateTask } from "../hooks/useCreateTask";
 import { useTags } from "../hooks/useTags";
@@ -19,6 +20,7 @@ function AddTask() {
     endDate: todayISO(),
   });
   const [tagIds, setTagIds] = useState([]);
+  const [isPriority, setIsPriority] = useState(false);
   const [error, setError] = useState("");
 
   function handleToggleTag(tagId) {
@@ -32,6 +34,7 @@ function AddTask() {
     setDescription("");
     setDates({ startDate: todayISO(), endDate: todayISO() });
     setTagIds([]);
+    setIsPriority(false);
   }
 
   function handleSubmit(e) {
@@ -50,6 +53,7 @@ function AddTask() {
         description: description.trim(),
         ...dates,
         tagIds,
+        isPriority,
       },
       { onSuccess: resetForm },
     );
@@ -90,6 +94,10 @@ function AddTask() {
           selectedIds={tagIds}
           onToggle={handleToggleTag}
           isLoading={isLoadingTags}
+        />
+        <PriorityToggle
+          isPriority={isPriority}
+          onToggle={() => setIsPriority((value) => !value)}
         />
       </div>
 

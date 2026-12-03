@@ -2,6 +2,7 @@ const VARIANTS = {
   primary: "bg-accent text-white hover:bg-accent-hover",
   secondary: "border border-line bg-surface text-ink hover:bg-canvas",
   ghost: "text-muted hover:bg-line/60 hover:text-ink",
+  danger: "bg-red-600 text-white hover:bg-red-700",
 };
 
 function Button({ variant = "primary", className = "", ...props }) {

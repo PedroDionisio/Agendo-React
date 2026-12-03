@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ChevronLeft, SquarePen } from "lucide-react";
 import { useTasks } from "../hooks/useTasks";
 import { useEditTask } from "../hooks/useEditTask";
@@ -8,6 +8,8 @@ import Button from "../components/Button";
 import DateRangeFields from "../components/DateRangeFields";
 import ErrorMessage from "../components/ErrorMessage";
 import Loader from "../components/Loader";
+import PriorityBadge from "../components/PriorityBadge";
+import PriorityToggle from "../components/PriorityToggle";
 import TagBadge from "../components/TagBadge";
 import TagPicker from "../components/TagPicker";
 import TaskDates from "../components/TaskDates";
@@ -15,13 +17,14 @@ import TextExpander from "../components/TextExpander";
 import { todayISO } from "../utils/dates";
 import { formatDate } from "../utils/formatDate";
 import { inputClass } from "../utils/styles";
+import { findTaskBySlug, taskPath, taskSlug } from "../utils/taskUrl";
 import { validateTask } from "../utils/validateTask";
 
 function TaskDetails() {
-  const { taskId } = useParams();
+  const { taskSlug: slug } = useParams();
   const { tasks, isLoading, error } = useTasks();
   const navigate = useNavigate();
-  const task = tasks.find((task) => task.id === taskId);
+  const task = findTaskBySlug(tasks, slug);
 
   const [isEditing, setIsEditing] = useState(false);
 
@@ -38,6 +41,8 @@ function TaskDetails() {
         </Link>
       </div>
     );
+
+  if (slug !== taskSlug(task)) return <Navigate to={taskPath(task)} replace />;
 
   return (
     <div className="space-y-6">
@@ -80,6 +85,7 @@ function TaskDetails() {
                 >
                   {task.isCompleted ? "Concluída" : "Pendente"}
                 </span>
+                {task.isPriority && <PriorityBadge />}
                 {task.tags.map((tag) => (
                   <TagBadge key={tag.id}>{tag.name}</TagBadge>
                 ))}
@@ -117,6 +123,7 @@ function EditTaskForm({ task, onClose }) {
     endDate: task.endDate ?? todayISO(),
   });
   const [tagIds, setTagIds] = useState(task.tags.map((tag) => tag.id));
+  const [isPriority, setIsPriority] = useState(task.isPriority);
   const [error, setError] = useState("");
 
   function handleToggleTag(tagId) {
@@ -143,6 +150,7 @@ function EditTaskForm({ task, onClose }) {
           description: description.trim(),
           ...dates,
           tagIds,
+          isPriority,
         },
       },
       { onSuccess: onClose },
@@ -176,6 +184,10 @@ function EditTaskForm({ task, onClose }) {
         selectedIds={tagIds}
         onToggle={handleToggleTag}
         isLoading={isLoadingTags}
+      />
+      <PriorityToggle
+        isPriority={isPriority}
+        onToggle={() => setIsPriority((value) => !value)}
       />
 
       <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center">

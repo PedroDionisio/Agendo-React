@@ -35,7 +35,7 @@ const router = createBrowserRouter([
     ),
     children: [
       { path: "/", element: <TasksPage /> },
-      { path: "/tarefas/:taskId", element: <TaskDetails /> },
+      { path: "/tarefas/:taskSlug", element: <TaskDetails /> },
       {
         path: "/calendario",
         element: (
