@@ -1,11 +1,16 @@
 import { supabase } from "./supabase";
 
+const TASK_FIELDS = "*, tags(id, name)";
+
 function toTask(row) {
   return {
     id: row.id,
     title: row.title,
     description: row.description,
     isCompleted: row.is_completed,
+    startDate: row.start_date,
+    endDate: row.end_date,
+    tags: [...row.tags].sort((a, b) => a.name.localeCompare(b.name)),
     createdAt: row.created_at,
   };
 }
@@ -21,38 +26,59 @@ function toRow(changes) {
 export async function getTasks() {
   const { data, error } = await supabase
     .from("tasks")
-    .select("*")
+    .select(TASK_FIELDS)
     .order("created_at");
 
   if (error) throw new Error("Não foi possível carregar as tarefas.");
   return data.map(toTask);
 }
 
-export async function createTask({ title, description }) {
-  const { data, error } = await supabase
-    .from("tasks")
-    .insert({ title, description })
-    .select()
-    .single();
+export async function createTask({
+  title,
+  description,
+  startDate,
+  endDate,
+  tagIds,
+}) {
+  const { data, error } = await supabase.rpc("create_task", {
+    p_title: title,
+    p_description: description,
+    p_start_date: startDate,
+    p_end_date: endDate,
+    p_tag_ids: tagIds,
+  });
 
   if (error) throw new Error("Não foi possível criar a tarefa.");
-  return toTask(data);
+  return data;
 }
 
 export async function updateTask(taskId, changes) {
-  const { data, error } = await supabase
+  const { error } = await supabase
     .from("tasks")
     .update(toRow(changes))
-    .eq("id", taskId)
-    .select()
-    .single();
+    .eq("id", taskId);
 
   if (error) throw new Error("Não foi possível guardar a tarefa.");
-  return toTask(data);
 }
 
 export async function deleteTask(taskId) {
   const { error } = await supabase.from("tasks").delete().eq("id", taskId);
 
   if (error) throw new Error("Não foi possível apagar a tarefa.");
+}
+
+export async function editTask(
+  taskId,
+  { title, description, startDate, endDate, tagIds },
+) {
+  const { error } = await supabase.rpc("update_task", {
+    p_task_id: taskId,
+    p_title: title,
+    p_description: description,
+    p_start_date: startDate,
+    p_end_date: endDate,
+    p_tag_ids: tagIds,
+  });
+
+  if (error) throw new Error("Não foi possível guardar a tarefa.");
 }

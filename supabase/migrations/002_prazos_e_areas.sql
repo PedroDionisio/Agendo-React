@@ -1,0 +1,254 @@
+-- =============================================================================
+-- Migração 002 - prazos e áreas (tags)
+-- Correr uma vez no SQL Editor do Supabase, numa BD criada com o schema.sql
+-- anterior. Não apaga dados e a versão atual da app continua a funcionar.
+--
+--   profiles 1 ── N tasks N ── N tags   (ligadas pela tabela task_tags)
+-- =============================================================================
+
+
+-- 1. PRAZOS NAS TAREFAS -------------------------------------------------------
+-- Tipo date (sem hora), para a tarefa do dia 20 ser sempre do dia 20,
+-- qualquer que seja o fuso horário. Tarefa de um dia: início = fim.
+-- As colunas aceitam null só por causa das tarefas antigas; as tarefas novas
+-- são criadas pela função create_task, que obriga a ter as duas datas.
+
+alter table public.tasks
+  add column start_date date,
+  add column end_date   date,
+  add constraint tasks_dates_both_or_none
+    check ((start_date is null) = (end_date is null)),
+  add constraint tasks_dates_order
+    check (end_date >= start_date);
+
+create index tasks_dates_idx on public.tasks (user_id, start_date, end_date);
+
+
+-- 2. TAGS (ÁREAS) -------------------------------------------------------------
+-- user_id null = tag do sistema, visível para todos e só de leitura.
+-- user_id preenchido = tag criada por esse utilizador, só ele a vê.
+-- O nome não se repete dentro do mesmo dono (sem distinguir maiúsculas).
+
+create table public.tags (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid default auth.uid()
+              references public.profiles (id) on delete cascade,
+  name        text not null check (char_length(trim(name)) between 1 and 30),
+  created_at  timestamptz not null default now()
+);
+
+create unique index tags_owner_name_key
+  on public.tags (user_id, lower(name)) nulls not distinct;
+
+insert into public.tags (user_id, name)
+values (null, 'Pessoal'), (null, 'Trabalho');
+
+
+-- 3. TASK_TAGS (RELAÇÃO N:N) --------------------------------------------------
+-- Uma linha por ligação tarefa-tag. A chave primária composta impede a mesma
+-- tag duas vezes na mesma tarefa. Apagar a tarefa ou a tag apaga a ligação.
+
+create table public.task_tags (
+  task_id  uuid not null references public.tasks (id) on delete cascade,
+  tag_id   uuid not null references public.tags (id) on delete cascade,
+  primary key (task_id, tag_id)
+);
+
+create index task_tags_tag_id_idx on public.task_tags (tag_id);
+
+
+-- 4. ROW LEVEL SECURITY -------------------------------------------------------
+
+alter table public.tags enable row level security;
+alter table public.task_tags enable row level security;
+
+create policy "Ver tags do sistema e as próprias"
+  on public.tags for select
+  to authenticated
+  using (user_id is null or (select auth.uid()) = user_id);
+
+create policy "Criar tags próprias"
+  on public.tags for insert
+  to authenticated
+  with check ((select auth.uid()) = user_id);
+
+create policy "Editar tags próprias"
+  on public.tags for update
+  to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+create policy "Apagar tags próprias"
+  on public.tags for delete
+  to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- task_tags não tem user_id: o dono é o dono da tarefa.
+-- Não há política de update: mudar as tags é apagar e voltar a inserir.
+
+create policy "Ver tags das próprias tarefas"
+  on public.task_tags for select
+  to authenticated
+  using (exists (
+    select 1 from public.tasks t
+    where t.id = task_id and t.user_id = (select auth.uid())
+  ));
+
+create policy "Ligar tags visíveis às próprias tarefas"
+  on public.task_tags for insert
+  to authenticated
+  with check (
+    exists (
+      select 1 from public.tasks t
+      where t.id = task_id and t.user_id = (select auth.uid())
+    )
+    and exists (
+      select 1 from public.tags g
+      where g.id = tag_id
+        and (g.user_id is null or g.user_id = (select auth.uid()))
+    )
+  );
+
+create policy "Desligar tags das próprias tarefas"
+  on public.task_tags for delete
+  to authenticated
+  using (exists (
+    select 1 from public.tasks t
+    where t.id = task_id and t.user_id = (select auth.uid())
+  ));
+
+
+-- 5. CRIAR E EDITAR TAREFAS NUMA SÓ OPERAÇÃO ---------------------------------
+-- A tarefa e as suas tags têm de ser gravadas juntas: se uma parte falhar,
+-- nada fica gravado (a função corre numa transação).
+-- security invoker: a função corre com as permissões de quem a chama, por
+-- isso a RLS continua a aplicar-se a todos os inserts, updates e deletes.
+
+create function public.create_task(
+  p_title       text,
+  p_description text,
+  p_start_date  date,
+  p_end_date    date,
+  p_tag_ids     uuid[]
+)
+returns uuid
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_task_id uuid;
+begin
+  if p_start_date is null or p_end_date is null then
+    raise exception 'A tarefa tem de ter data de início e de fim.';
+  end if;
+
+  if coalesce(cardinality(p_tag_ids), 0) = 0 then
+    raise exception 'A tarefa tem de ter pelo menos uma área.';
+  end if;
+
+  insert into public.tasks (title, description, start_date, end_date)
+  values (p_title, coalesce(p_description, ''), p_start_date, p_end_date)
+  returning id into v_task_id;
+
+  insert into public.task_tags (task_id, tag_id)
+  select v_task_id, tag_id
+  from unnest(p_tag_ids) as tag_id
+  group by tag_id;
+
+  return v_task_id;
+end;
+$$;
+
+create function public.update_task(
+  p_task_id     uuid,
+  p_title       text,
+  p_description text,
+  p_start_date  date,
+  p_end_date    date,
+  p_tag_ids     uuid[]
+)
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if p_start_date is null or p_end_date is null then
+    raise exception 'A tarefa tem de ter data de início e de fim.';
+  end if;
+
+  if coalesce(cardinality(p_tag_ids), 0) = 0 then
+    raise exception 'A tarefa tem de ter pelo menos uma área.';
+  end if;
+
+  update public.tasks
+  set title = p_title,
+      description = coalesce(p_description, ''),
+      start_date = p_start_date,
+      end_date = p_end_date
+  where id = p_task_id;
+
+  if not found then
+    raise exception 'Tarefa não encontrada.';
+  end if;
+
+  delete from public.task_tags where task_id = p_task_id;
+
+  insert into public.task_tags (task_id, tag_id)
+  select p_task_id, tag_id
+  from unnest(p_tag_ids) as tag_id
+  group by tag_id;
+end;
+$$;
+
+revoke execute on function public.create_task(text, text, date, date, uuid[]) from public, anon;
+revoke execute on function public.update_task(uuid, text, text, date, date, uuid[]) from public, anon;
+grant execute on function public.create_task(text, text, date, date, uuid[]) to authenticated;
+grant execute on function public.update_task(uuid, text, text, date, date, uuid[]) to authenticated;
+
+
+-- 6. TAREFA DE BOAS-VINDAS COM DATA E ÁREA ----------------------------------
+-- Para contas novas, a tarefa "Explorar a app" passa a ter a data do dia
+-- do registo e a área "Pessoal".
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_task_id uuid;
+begin
+  insert into public.profiles (id, name)
+  values (
+    new.id,
+    coalesce(
+      nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
+      split_part(new.email, '@', 1)
+    )
+  );
+
+  insert into public.tasks (user_id, title, description, start_date, end_date)
+  values (
+    new.id,
+    'Explorar a app',
+    'Bem-vindo ao Gestor de Tarefas! Esta tarefa foi criada automaticamente '
+    || 'com a tua conta. Experimenta marcá-la como concluída, editar o título '
+    || 'e a descrição, abrir os detalhes na seta e, no fim, apagá-la.',
+    current_date,
+    current_date
+  )
+  returning id into v_task_id;
+
+  insert into public.task_tags (task_id, tag_id)
+  select v_task_id, id
+  from public.tags
+  where user_id is null and name = 'Pessoal';
+
+  return new;
+end;
+$$;
+
+revoke execute on function public.handle_new_user() from public, anon, authenticated;

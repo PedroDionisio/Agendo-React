@@ -1,0 +1,168 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import FullCalendar from "@fullcalendar/react";
+import dayGridPlugin from "@fullcalendar/react/daygrid";
+import interactionPlugin from "@fullcalendar/react/interaction";
+import classicThemePlugin from "@fullcalendar/react/themes/classic";
+import ptLocale from "@fullcalendar/react/locales/pt";
+import "@fullcalendar/react/skeleton.css";
+import "@fullcalendar/react/themes/classic/theme.css";
+import { Check } from "lucide-react";
+import ErrorMessage from "../components/ErrorMessage";
+import Loader from "../components/Loader";
+import TagBadge from "../components/TagBadge";
+import TaskDots from "../components/TaskDots";
+import TaskDates from "../components/TaskDates";
+import Title from "../components/Title";
+import { useTasks } from "../hooks/useTasks";
+import { getDayStatus, tasksOnDay } from "../utils/calendarStatus";
+import { formatDateRange, todayISO, toISODate } from "../utils/dates";
+
+function CalendarPage() {
+  const { tasks, isLoading, error } = useTasks();
+  const [selectedDay, setSelectedDay] = useState(todayISO());
+
+  const dayStatus = useMemo(() => getDayStatus(tasks), [tasks]);
+  const dayTasks = tasksOnDay(tasks, selectedDay);
+
+  function getDayLabel(day) {
+    const status = dayStatus[day];
+    if (!status) return "";
+
+    const parts = [];
+    if (status.pending) parts.push(`${status.pending} por concluir`);
+    if (status.completed)
+      parts.push(
+        `${status.completed} ${status.completed === 1 ? "concluída" : "concluídas"}`,
+      );
+    return parts.join(", ");
+  }
+
+  function renderDayWithDots(text, date) {
+    const status = dayStatus[toISODate(date)];
+
+    return (
+      <span className="flex flex-col items-center gap-1">
+        <span>{text}</span>
+        <TaskDots
+          pending={status?.pending ?? 0}
+          completed={status?.completed ?? 0}
+        />
+      </span>
+    );
+  }
+
+  function renderDayHeader(info) {
+    if (info.view.type !== "dayGridWeek") return info.text;
+    return renderDayWithDots(info.text, info.date);
+  }
+
+  function getDayHint(dateText, date) {
+    const label = getDayLabel(toISODate(date));
+    return label ? `${dateText}, ${label}` : dateText;
+  }
+
+  if (isLoading) return <Loader />;
+  if (error) return <ErrorMessage>{error.message}</ErrorMessage>;
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-1">
+        <Title>Calendário</Title>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-red-600" />
+            Por concluir
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-green-600" />
+            Concluída
+          </span>
+        </p>
+      </div>
+
+      <div className="calendar rounded-xl border border-line bg-surface p-3 sm:p-5">
+        <FullCalendar
+          plugins={[dayGridPlugin, interactionPlugin, classicThemePlugin]}
+          initialView="dayGridMonth"
+          locale={ptLocale}
+          headerToolbar={{
+            start: "prev,next today",
+            center: "title",
+            end: "dayGridMonth,dayGridWeek",
+          }}
+          buttons={{
+            today: { text: "Hoje" },
+            dayGridMonth: { text: "Mês" },
+            dayGridWeek: { text: "Semana" },
+          }}
+          height="auto"
+          fixedWeekCount={false}
+          dayCellTopContent={(info) =>
+            renderDayWithDots(info.dayNumberText, info.date)
+          }
+          dayHeaderContent={renderDayHeader}
+          dayCellClass={(info) =>
+            toISODate(info.date) === selectedDay ? "is-selected" : ""
+          }
+          dateClick={(info) => setSelectedDay(info.dateStr)}
+          navLinks
+          navLinkDayClick={(date) => setSelectedDay(toISODate(date))}
+          navLinkHint={getDayHint}
+        />
+      </div>
+
+      <section className="space-y-3" aria-live="polite">
+        <h2 className="font-semibold">
+          Tarefas de {formatDateRange(selectedDay, selectedDay)}
+        </h2>
+
+        {dayTasks.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line px-4 py-8 text-center text-sm text-muted">
+            Não há tarefas neste dia.
+          </p>
+        ) : (
+          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
+            {dayTasks.map((task) => (
+              <li key={task.id} className="flex items-start gap-3 px-4 py-3">
+                <span
+                  aria-hidden="true"
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                    task.isCompleted
+                      ? "border-accent bg-accent text-white"
+                      : "border-line"
+                  }`}
+                >
+                  {task.isCompleted && <Check size={12} strokeWidth={3} />}
+                </span>
+                <span className="sr-only">
+                  {task.isCompleted ? "Concluída:" : "Pendente:"}
+                </span>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <Link
+                    to={`/tarefas/${task.id}`}
+                    className={`block truncate font-medium hover:underline ${
+                      task.isCompleted
+                        ? "text-muted line-through decoration-accent decoration-2"
+                        : ""
+                    }`}
+                  >
+                    {task.title}
+                  </Link>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <TaskDates task={task} />
+                    {task.tags.map((tag) => (
+                      <TagBadge key={tag.id}>{tag.name}</TagBadge>
+                    ))}
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default CalendarPage;

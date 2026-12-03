@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../services/supabase";
 import {
   login,
@@ -17,16 +18,22 @@ const AuthContext = createContext();
 function AuthProvider({ children }) {
   const [sessionUser, setSessionUser] = useState(undefined);
   const [profile, setProfile] = useState(null);
+  const queryClient = useQueryClient();
 
-  useEffect(function () {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSessionUser(
-        session ? { id: session.user.id, email: session.user.email } : null,
-      );
-    });
+  useEffect(
+    function () {
+      const { data } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === "SIGNED_OUT") queryClient.clear();
 
-    return () => data.subscription.unsubscribe();
-  }, []);
+        setSessionUser(
+          session ? { id: session.user.id, email: session.user.email } : null,
+        );
+      });
+
+      return () => data.subscription.unsubscribe();
+    },
+    [queryClient],
+  );
 
   const userId = sessionUser?.id;
 

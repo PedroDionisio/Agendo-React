@@ -1,29 +1,64 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import Button from "./Button";
+import DateRangeFields from "./DateRangeFields";
+import TagPicker from "./TagPicker";
+import { useCreateTask } from "../hooks/useCreateTask";
+import { useTags } from "../hooks/useTags";
+import { todayISO } from "../utils/dates";
+import { validateTask } from "../utils/validateTask";
 
-function AddTask({ onAddTaskSubmit }) {
+function AddTask() {
+  const { createTask, isCreating } = useCreateTask();
+  const { tags, isLoading: isLoadingTags } = useTags();
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [dates, setDates] = useState({
+    startDate: todayISO(),
+    endDate: todayISO(),
+  });
+  const [tagIds, setTagIds] = useState([]);
   const [error, setError] = useState("");
+
+  function handleToggleTag(tagId) {
+    setTagIds((ids) =>
+      ids.includes(tagId) ? ids.filter((id) => id !== tagId) : [...ids, tagId],
+    );
+  }
+
+  function resetForm() {
+    setTitle("");
+    setDescription("");
+    setDates({ startDate: todayISO(), endDate: todayISO() });
+    setTagIds([]);
+  }
 
   function handleSubmit(e) {
     e.preventDefault();
 
-    if (!title.trim()) {
-      setError("Escreve um título para a tarefa.");
+    const validationError = validateTask({ title, ...dates, tagIds });
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
     setError("");
-    onAddTaskSubmit(title.trim(), description.trim());
-    setTitle("");
-    setDescription("");
+    createTask(
+      {
+        title: title.trim(),
+        description: description.trim(),
+        ...dates,
+        tagIds,
+      },
+      { onSuccess: resetForm },
+    );
   }
 
   return (
     <form
       onSubmit={handleSubmit}
+      noValidate
       className="rounded-xl border border-line bg-surface p-4 sm:p-5"
     >
       <input
@@ -43,6 +78,21 @@ function AddTask({ onAddTaskSubmit }) {
         className="mt-1 w-full bg-transparent py-1 text-sm placeholder:text-muted/60 focus:outline-none"
       />
 
+      <div className="mt-4 space-y-4 border-t border-line pt-4">
+        <DateRangeFields
+          startDate={dates.startDate}
+          endDate={dates.endDate}
+          onChange={setDates}
+          idPrefix="new-task"
+        />
+        <TagPicker
+          tags={tags}
+          selectedIds={tagIds}
+          onToggle={handleToggleTag}
+          isLoading={isLoadingTags}
+        />
+      </div>
+
       <div className="mt-4 flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center">
         <p
           role={error ? "alert" : undefined}
@@ -50,7 +100,7 @@ function AddTask({ onAddTaskSubmit }) {
         >
           {error}
         </p>
-        <Button className="w-full sm:w-auto">
+        <Button disabled={isCreating} className="w-full sm:w-auto">
           <Plus size={16} />
           Adicionar tarefa
         </Button>

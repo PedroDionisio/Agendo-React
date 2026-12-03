@@ -1,11 +1,13 @@
-import { StrictMode } from "react";
+import { lazy, StrictMode, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { Toaster } from "react-hot-toast";
 import "./index.css";
 
 import { AuthProvider } from "./contexts/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { TasksProvider } from "./contexts/TasksContext";
 import AppLayout from "./components/AppLayout";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -14,8 +16,11 @@ import ResetPassword from "./pages/ResetPassword";
 
 import TasksPage from "./pages/TasksPage";
 import TaskDetails from "./pages/TaskDetails";
+import Loader from "./components/Loader";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
+
+const CalendarPage = lazy(() => import("./pages/CalendarPage"));
 
 const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
@@ -25,24 +30,53 @@ const router = createBrowserRouter([
   {
     element: (
       <ProtectedRoute>
-        <TasksProvider>
-          <AppLayout />
-        </TasksProvider>
+        <AppLayout />
       </ProtectedRoute>
     ),
     children: [
       { path: "/", element: <TasksPage /> },
       { path: "/tarefas/:taskId", element: <TaskDetails /> },
+      {
+        path: "/calendario",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <CalendarPage />
+          </Suspense>
+        ),
+      },
       { path: "/perfil", element: <Profile /> },
     ],
   },
   { path: "*", element: <NotFound /> },
 ]);
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { staleTime: 60 * 1000 },
+  },
+});
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <AuthProvider>
-      <RouterProvider router={router} />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <ReactQueryDevtools initialIsOpen={false} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
+      <Toaster
+        position="top-center"
+        gutter={8}
+        toastOptions={{
+          duration: 3000,
+          style: {
+            fontSize: "14px",
+            color: "#2b2a27",
+            background: "#ffffff",
+            border: "1px solid #e6e5e1",
+            padding: "10px 14px",
+          },
+        }}
+      />
+    </QueryClientProvider>
   </StrictMode>,
 );

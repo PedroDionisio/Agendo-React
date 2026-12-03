@@ -7,6 +7,7 @@ import Logo from "./Logo";
 
 const LINKS = [
   { to: "/", label: "Tarefas", end: true },
+  { to: "/calendario", label: "Calendário" },
   { to: "/perfil", label: "Perfil" },
 ];
 

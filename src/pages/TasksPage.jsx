@@ -3,11 +3,11 @@ import ErrorMessage from "../components/ErrorMessage";
 import Tasks from "../components/Tasks";
 import Title from "../components/Title";
 import { useAuth } from "../contexts/AuthContext";
-import { useTasks } from "../contexts/TasksContext";
+import { useTasks } from "../hooks/useTasks";
 
 function TasksPage() {
   const { user } = useAuth();
-  const { addTask, error } = useTasks();
+  const { error } = useTasks();
   const firstName = user.name.split(" ")[0];
 
   return (
@@ -17,8 +17,8 @@ function TasksPage() {
         <p className="text-muted">Olá {firstName}, o que há para fazer hoje?</p>
       </div>
 
-      {error && <ErrorMessage>{error}</ErrorMessage>}
-      <AddTask onAddTaskSubmit={addTask} />
+      {error && <ErrorMessage>{error.message}</ErrorMessage>}
+      <AddTask />
       <Tasks />
     </div>
   );

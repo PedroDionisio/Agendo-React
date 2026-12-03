@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Search, SquarePen, Trash2 } from "lucide-react";
-import Button from "./Button";
+import { Check, Search, Trash2 } from "lucide-react";
 import IconButton from "./IconButton";
 import Loader from "./Loader";
-import { formatDate } from "../utils/formatDate";
+import TaskDates from "./TaskDates";
 import { inputClass, selectClass } from "../utils/styles";
-import { useTasks } from "../contexts/TasksContext";
+import { useTasks } from "../hooks/useTasks";
+import { useUpdateTask } from "../hooks/useUpdateTask";
+import { useDeleteTask } from "../hooks/useDeleteTask";
 
 const FILTERS = [
   {
@@ -50,7 +51,8 @@ function Tasks() {
 
   const sortedTasks = [...filteredTasks].sort((a, b) => {
     if (sortBy === "title") return a.title.localeCompare(b.title);
-    if (sortBy === "date") return new Date(a.createdAt) - new Date(b.createdAt);
+    if (sortBy === "deadline")
+      return (a.endDate ?? "9999-12-31").localeCompare(b.endDate ?? "9999-12-31");
     return 0;
   });
 
@@ -116,7 +118,7 @@ function Tasks() {
             className={selectClass}
           >
             <option value="none">Ordem de criação</option>
-            <option value="date">Mais antigas primeiro</option>
+            <option value="deadline">Por prazo</option>
             <option value="title">Por título</option>
           </select>
         </div>
@@ -144,32 +146,14 @@ function Tasks() {
 }
 
 function TaskItem({ task }) {
-  const { toggleTask, updateTask, deleteTask } = useTasks();
-  const [isEditing, setIsEditing] = useState(false);
-  const [editTitle, setEditTitle] = useState(task.title);
-  const [editDescription, setEditDescription] = useState(task.description);
-  const [editError, setEditError] = useState("");
+  const { updateTask, isUpdating } = useUpdateTask();
+  const { deleteTask, isDeleting } = useDeleteTask();
 
-  function handleEditClick() {
-    setEditTitle(task.title);
-    setEditDescription(task.description);
-    setEditError("");
-    setIsEditing(true);
-  }
-
-  async function handleSave(e) {
-    e.preventDefault();
-
-    if (!editTitle.trim()) {
-      setEditError("O título não pode ficar vazio.");
-      return;
-    }
-
-    await updateTask(task.id, {
-      title: editTitle.trim(),
-      description: editDescription.trim(),
+  function handleToggle() {
+    updateTask({
+      taskId: task.id,
+      changes: { isCompleted: !task.isCompleted },
     });
-    setIsEditing(false);
   }
 
   function handleDelete() {
@@ -177,52 +161,16 @@ function TaskItem({ task }) {
       deleteTask(task.id);
   }
 
-  if (isEditing)
-    return (
-      <li className="bg-canvas/60 px-4 py-3">
-        <form onSubmit={handleSave} className="space-y-2">
-          <input
-            type="text"
-            value={editTitle}
-            onChange={(e) => setEditTitle(e.target.value)}
-            aria-label="Título"
-            className={inputClass}
-          />
-          <textarea
-            value={editDescription}
-            onChange={(e) => setEditDescription(e.target.value)}
-            aria-label="Descrição"
-            rows={3}
-            className={inputClass}
-          />
-          {editError && (
-            <p role="alert" className="text-sm text-red-600">
-              {editError}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => setIsEditing(false)}
-            >
-              Cancelar
-            </Button>
-            <Button>Guardar</Button>
-          </div>
-        </form>
-      </li>
-    );
-
   return (
     <li className="group flex items-start gap-3 px-4 py-3 transition-colors hover:bg-canvas/60">
       <button
-        onClick={() => toggleTask(task.id)}
+        onClick={handleToggle}
+        disabled={isUpdating}
         aria-label={
           task.isCompleted ? "Marcar como pendente" : "Marcar como concluída"
         }
         aria-pressed={task.isCompleted}
-        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-wait ${
           task.isCompleted
             ? "border-accent bg-accent text-white"
             : "border-line hover:border-accent"
@@ -245,16 +193,17 @@ function TaskItem({ task }) {
         {task.description && (
           <p className="truncate text-sm text-muted">{task.description}</p>
         )}
-        <p className="mt-1 text-xs text-muted">
-          Criada a {formatDate(task.createdAt)}
+        <p className="mt-1 text-xs">
+          <TaskDates task={task} />
         </p>
       </div>
 
       <div className="flex shrink-0 gap-1 sm:opacity-0 sm:transition-opacity sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
-        <IconButton label="Editar tarefa" onClick={handleEditClick}>
-          <SquarePen size={18} />
-        </IconButton>
-        <IconButton label="Eliminar tarefa" onClick={handleDelete}>
+        <IconButton
+          label="Eliminar tarefa"
+          onClick={handleDelete}
+          disabled={isDeleting}
+        >
           <Trash2 size={18} />
         </IconButton>
       </div>

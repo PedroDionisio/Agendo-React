@@ -11,3 +11,37 @@
     @apply outline outline-2 outline-offset-2 outline-accent;
   }
 }
+
+.calendar {
+  --fc-classic-button: theme("colors.surface");
+  --fc-classic-button-border: theme("colors.line");
+  --fc-classic-button-strong: theme("colors.accent.soft");
+  --fc-classic-button-strong-border: theme("colors.accent.DEFAULT");
+  --fc-classic-button-outline: theme("colors.accent.DEFAULT / 30%");
+  --fc-classic-button-foreground: theme("colors.ink");
+  --fc-classic-primary: theme("colors.accent.DEFAULT");
+  --fc-classic-primary-foreground: #fff;
+  --fc-classic-event: var(--fc-classic-primary);
+  --fc-classic-event-contrast: var(--fc-classic-primary-foreground);
+  --fc-classic-background-event: #22c55e;
+  --fc-classic-background-event-opacity: 15%;
+  --fc-classic-background-event-foreground-opacity: 50%;
+  --fc-classic-highlight: theme("colors.accent.soft");
+  --fc-classic-today: theme("colors.canvas");
+  --fc-classic-now: #dc2626;
+  --fc-classic-small-dot-width: 8px;
+  --fc-classic-large-dot-width: 10px;
+  --fc-classic-background: theme("colors.surface");
+  --fc-classic-faint: #0000000a;
+  --fc-classic-muted: #00000014;
+  --fc-classic-strong: #00000024;
+  --fc-classic-foreground: theme("colors.ink");
+  --fc-classic-faint-foreground: theme("colors.muted");
+  --fc-classic-muted-foreground: theme("colors.muted");
+  --fc-classic-border: theme("colors.line");
+  --fc-classic-strong-border: #c9c7c1;
+}
+
+.calendar .is-selected {
+  background-color: theme("colors.accent.soft");
+}
