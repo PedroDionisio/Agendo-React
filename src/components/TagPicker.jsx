@@ -52,12 +52,12 @@ function TagPicker({ tags, selectedIds, onToggle, isLoading }) {
                 aria-pressed={isSelected}
                 className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-full border px-3 py-0.5 text-sm font-medium transition-colors ${
                   isSelected
-                    ? "border-transparent"
-                    : "border-line text-muted hover:border-ink/30 hover:text-ink"
+                    ? ""
+                    : "border-control text-muted hover:border-ink hover:text-ink"
                 }`}
                 style={
                   isSelected
-                    ? { backgroundColor: color.bg, color: color.text }
+                    ? { backgroundColor: color.bg, color: color.text, borderColor: color.solid }
                     : undefined
                 }
               >
@@ -90,7 +90,7 @@ function TagPicker({ tags, selectedIds, onToggle, isLoading }) {
         <button
           type="button"
           onClick={() => setIsAdding(true)}
-          className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-dashed border-line px-3 py-0.5 text-sm font-medium text-muted transition-colors hover:border-ink/30 hover:text-ink"
+          className="inline-flex min-h-[28px] items-center gap-1 rounded-full border border-dashed border-control px-3 py-0.5 text-sm font-medium text-muted transition-colors hover:border-ink hover:text-ink"
         >
           <Plus size={14} />
           Nova área

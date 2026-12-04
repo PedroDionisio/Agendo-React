@@ -19,13 +19,22 @@ create table public.profiles (
   name        text not null check (char_length(trim(name)) between 1 and 60),
   bio         text not null default '' check (char_length(bio) <= 300),
   avatar_url  text,
-  created_at  timestamptz not null default now()
+  created_at  timestamptz not null default now(),
+  -- Preferências: vista inicial do calendário e ordenação da lista de tarefas.
+  calendar_view text not null default 'mes'
+    check (calendar_view in ('mes', 'semana')),
+  task_sort   text not null default 'criacao'
+    check (task_sort in ('criacao', 'prazo', 'prioridade', 'titulo')),
+  -- A foto só pode ser a da própria conta, no Storage (ver secção de Storage).
+  constraint profiles_avatar_url_check check (
+    avatar_url is null
+    or avatar_url ~ ('^https://[^/]+/storage/v1/object/public/avatars/' || id || '/avatar\?v=[0-9]+$')
+  )
 );
 
 -- Prazos: tipo date (sem hora), para a tarefa do dia 20 ser sempre do dia 20,
 -- qualquer que seja o fuso horário. Tarefa de um dia: início = fim.
--- As datas aceitam null só por causa das tarefas criadas antes dos prazos;
--- as tarefas novas são criadas pela função create_task, que as obriga.
+-- Título até 255 caracteres e descrição até 5000.
 
 create table public.tasks (
   id           uuid primary key default gen_random_uuid(),
@@ -35,14 +44,14 @@ create table public.tasks (
   description  text not null default '',
   is_completed boolean not null default false,
   is_priority  boolean not null default false,
-  start_date   date,
-  end_date     date,
+  start_date   date not null,
+  end_date     date not null,
   created_at   timestamptz not null default now(),
   completed_at timestamptz,
-  constraint tasks_dates_both_or_none
-    check ((start_date is null) = (end_date is null)),
   constraint tasks_dates_order
-    check (end_date >= start_date)
+    check (end_date >= start_date),
+  constraint tasks_title_length check (char_length(title) <= 255),
+  constraint tasks_description_length check (char_length(description) <= 5000)
 );
 
 create index tasks_user_id_idx on public.tasks (user_id);
@@ -382,7 +391,8 @@ grant execute on function public.delete_tag(uuid, uuid) to authenticated;
 
 -- 4. NOVA CONTA: PERFIL + TAREFA DE BOAS-VINDAS ------------------------------
 -- Sempre que é criada uma conta (nova linha em auth.users), o trigger:
---   1) cria o perfil, com o nome enviado no registo (options.data.name);
+--   1) cria o perfil, com o nome enviado no registo (options.data.name),
+--      cortado aos 60 caracteres;
 --   2) cria a tarefa "Explorar a app", com a data do dia e a área "Pessoal".
 -- A ordem importa: a tarefa aponta para o perfil, por isso o perfil tem de
 -- existir primeiro.
@@ -401,10 +411,10 @@ begin
   insert into public.profiles (id, name)
   values (
     new.id,
-    coalesce(
+    trim(left(coalesce(
       nullif(trim(new.raw_user_meta_data ->> 'name'), ''),
       split_part(new.email, '@', 1)
-    )
+    ), 60))
   );
 
   insert into public.tasks (user_id, title, description, start_date, end_date)
@@ -433,6 +443,41 @@ revoke execute on function public.handle_new_user() from public, anon, authentic
 create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
+
+
+-- APAGAR CONTA:  só apaga a conta de quem chama (auth.uid()), nunca outra.
+-- Apagar a linha em auth.users apaga em cascata o perfil, as tarefas, as
+-- áreas e as ligações. A foto tem de ser apagada antes pela API do Storage
+-- (a app faz isso); se ainda existir, a função recusa, para não ficar
+-- nenhum ficheiro esquecido.
+-- security definer: quem tem sessão não tem permissão sobre auth.users.
+
+create function public.delete_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := (select auth.uid());
+begin
+  if v_user_id is null then
+    raise exception 'Sem sessão.';
+  end if;
+
+  if exists (
+    select 1 from storage.objects
+    where bucket_id = 'avatars' and name = v_user_id::text || '/avatar'
+  ) then
+    raise exception 'Remove primeiro a foto de perfil.';
+  end if;
+
+  delete from auth.users where id = v_user_id;
+end;
+$$;
+
+revoke execute on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;
 
 
 -- 5. REGRAS AUTOMÁTICAS -------------------------------------------------------
@@ -493,3 +538,141 @@ create trigger tags_check_name
 
 revoke execute on function public.set_completed_at() from public, anon, authenticated;
 revoke execute on function public.check_tag_name() from public, anon, authenticated;
+
+
+-- Pelo menos uma área por tarefa. Verificado no fim da operação, para criar,
+-- editar e apagar áreas com substituição funcionarem dentro da mesma transação.
+
+create function public.check_task_has_tag()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_task_id uuid;
+begin
+  if tg_table_name = 'tasks' then
+    v_task_id := new.id;
+  else
+    v_task_id := old.task_id;
+  end if;
+
+  if exists (select 1 from public.tasks where id = v_task_id)
+    and not exists (select 1 from public.task_tags where task_id = v_task_id)
+  then
+    raise exception 'A tarefa tem de ter pelo menos uma área.';
+  end if;
+
+  return null;
+end;
+$$;
+
+create constraint trigger tasks_must_have_tag
+  after insert on public.tasks
+  deferrable initially deferred
+  for each row execute function public.check_task_has_tag();
+
+create constraint trigger task_tags_keep_one
+  after delete on public.task_tags
+  deferrable initially deferred
+  for each row execute function public.check_task_has_tag();
+
+-- Máximo por conta: 1000 tarefas e 50 áreas (contam todas, também as
+-- concluídas e as arquivadas).
+-- O lock evita que dois pedidos ao mesmo tempo passem os dois o limite.
+-- 54000 = "program_limit_exceeded": a app usa o código para mostrar a mensagem.
+
+create function public.check_account_limits()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.user_id is null then
+    return new;
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext(tg_table_name || new.user_id::text));
+
+  if tg_table_name = 'tasks'
+    and (select count(*) from public.tasks where user_id = new.user_id) >= 1000
+  then
+    raise exception 'Chegaste ao limite de 1000 tarefas.' using errcode = '54000';
+  end if;
+
+  if tg_table_name = 'tags'
+    and (select count(*) from public.tags where user_id = new.user_id) >= 50
+  then
+    raise exception 'Chegaste ao limite de 50 áreas.' using errcode = '54000';
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger tasks_account_limit
+  before insert on public.tasks
+  for each row execute function public.check_account_limits();
+
+create trigger tags_account_limit
+  before insert on public.tags
+  for each row execute function public.check_account_limits();
+
+revoke execute on function public.check_task_has_tag() from public, anon, authenticated;
+revoke execute on function public.check_account_limits() from public, anon, authenticated;
+
+
+-- 6. PERMISSÕES POR COLUNA ---------------------------------------------------
+-- user_id, created_at e completed_at deixam de poder ser enviados pela API.
+-- Quem não tem sessão não escreve em nenhuma tabela (já era assim pela RLS).
+
+revoke insert, update on public.tasks, public.tags, public.profiles from anon, authenticated;
+
+grant insert (title, description, is_completed, is_priority, start_date, end_date)
+  on public.tasks to authenticated;
+grant update (title, description, is_completed, is_priority, start_date, end_date)
+  on public.tasks to authenticated;
+
+grant insert (name, color) on public.tags to authenticated;
+grant update (name, color, archived_at) on public.tags to authenticated;
+
+grant update (name, bio, avatar_url, calendar_view, task_sort) on public.profiles to authenticated;
+
+-- 7. STORAGE: FOTO DE PERFIL --------------------------------------------------
+-- Uma foto por conta, sempre em avatars/<id da conta>/avatar.
+-- A app reduz a imagem para 256×256 antes de enviar.
+
+-- Bucket público: a foto abre por link direto, sem pedir sessão.
+-- O Storage recusa ficheiros acima de 1 MB e tipos que não sejam imagem.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 1048576, array['image/webp', 'image/jpeg'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+-- Cada conta só mexe no seu ficheiro, e só pode ter um.
+
+create policy "Ver a própria foto"
+  on storage.objects for select
+  to authenticated
+  using (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar');
+
+create policy "Enviar a própria foto"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar');
+
+create policy "Trocar a própria foto"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar')
+  with check (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar');
+
+create policy "Apagar a própria foto"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'avatars' and name = (select auth.uid())::text || '/avatar');

@@ -8,7 +8,7 @@ function TaskDates({ task }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 ${overdue ? "text-red-600" : "text-muted"}`}
+      className={`inline-flex items-center gap-1 ${overdue ? "text-danger" : "text-muted"}`}
     >
       <CalendarDays size={14} aria-hidden="true" />
       Prazo: {formatDateRange(task.startDate, task.endDate)}

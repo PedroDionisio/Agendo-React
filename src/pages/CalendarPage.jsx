@@ -16,12 +16,14 @@ import TaskDots from "../components/TaskDots";
 import TaskDates from "../components/TaskDates";
 import Title from "../components/Title";
 import { useTasks } from "../hooks/useTasks";
+import { useAuth } from "../contexts/AuthContext";
 import { taskPath } from "../utils/taskUrl";
 import { getDayStatus, tasksOnDay } from "../utils/calendarStatus";
 import { formatDateRange, todayISO, toISODate } from "../utils/dates";
 
 function CalendarPage() {
   const { tasks, isLoading, error } = useTasks();
+  const { user } = useAuth();
   const [selectedDay, setSelectedDay] = useState(todayISO());
 
   const dayStatus = useMemo(() => getDayStatus(tasks), [tasks]);
@@ -54,7 +56,7 @@ function CalendarPage() {
             <Star
               size={10}
               aria-hidden="true"
-              className="fill-amber-400 text-amber-600"
+              className="fill-star text-star-line"
             />
           )}
           {text}
@@ -86,18 +88,18 @@ function CalendarPage() {
         <Title>Calendário</Title>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-red-600" />
+            <span className="h-2 w-2 rounded-full bg-danger" />
             Por concluir
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-green-600" />
+            <span className="h-2 w-2 rounded-full bg-success" />
             Concluída
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Star
               size={12}
               aria-hidden="true"
-              className="fill-amber-400 text-amber-600"
+              className="fill-star text-star-line"
             />
             Prioritária por concluir
           </span>
@@ -107,7 +109,9 @@ function CalendarPage() {
       <div className="calendar rounded-xl border border-line bg-surface p-3 sm:p-5">
         <FullCalendar
           plugins={[dayGridPlugin, interactionPlugin, classicThemePlugin]}
-          initialView="dayGridMonth"
+          initialView={
+            user.calendarView === "semana" ? "dayGridWeek" : "dayGridMonth"
+          }
           locale={ptLocale}
           headerToolbar={{
             start: "prev,next today",
@@ -152,8 +156,8 @@ function CalendarPage() {
                   aria-hidden="true"
                   className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
                     task.isCompleted
-                      ? "border-accent bg-accent text-white"
-                      : "border-line"
+                      ? "border-accent bg-accent text-on-accent"
+                      : "border-control"
                   }`}
                 >
                   {task.isCompleted && <Check size={12} strokeWidth={3} />}

@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 
+const LIMIT_REACHED = "54000";
 const TASK_FIELDS = "*, tags(id, name, color, archived_at)";
 
 function toTask(row) {
@@ -60,7 +61,12 @@ export async function createTask({
     p_is_priority: isPriority,
   });
 
-  if (error) throw new Error("Não foi possível criar a tarefa.");
+  if (error)
+    throw new Error(
+      error.code === LIMIT_REACHED
+        ? "Chegaste ao limite de 1000 tarefas. Apaga tarefas concluídas que já não precisas para criar novas."
+        : "Não foi possível criar a tarefa.",
+    );
   return data;
 }
 

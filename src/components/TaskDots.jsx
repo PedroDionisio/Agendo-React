@@ -3,8 +3,8 @@ const MAX_DOTS = 4;
 function TaskDots({ pending, completed }) {
   const total = pending + completed;
   const colors = [
-    ...Array(pending).fill("bg-red-600"),
-    ...Array(completed).fill("bg-green-600"),
+    ...Array(pending).fill("bg-danger"),
+    ...Array(completed).fill("bg-success"),
   ];
   const visible = total > MAX_DOTS ? colors.slice(0, MAX_DOTS - 1) : colors;
   const hidden = total - visible.length;

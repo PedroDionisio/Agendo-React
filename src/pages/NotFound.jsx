@@ -16,7 +16,7 @@ function NotFound() {
         </div>
         <Link
           to="/"
-          className="inline-flex rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
+          className="inline-flex rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover"
         >
           Voltar ao início
         </Link>

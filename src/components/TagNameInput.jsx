@@ -54,7 +54,7 @@ function TagNameInput({
           aria-label={label}
           aria-invalid={Boolean(message)}
           autoFocus
-          className="h-8 w-40 rounded-full border border-line bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+          className="h-8 w-40 rounded-full border border-control bg-surface px-3 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
         />
         <IconButton
           type="button"
@@ -70,7 +70,7 @@ function TagNameInput({
       </div>
       <ColorPicker value={color} onChange={setColor} />
       {message && (
-        <p role="alert" className="text-xs text-red-600">
+        <p role="alert" className="text-xs text-danger">
           {message}
         </p>
       )}

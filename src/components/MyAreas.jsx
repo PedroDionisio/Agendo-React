@@ -190,20 +190,24 @@ function AreaRow({ tag, usage, orphans, destinations }) {
           className="h-2.5 w-2.5 shrink-0 rounded-full"
           style={{ backgroundColor: tagColor(tag.color).solid }}
         />
-        <span className="text-sm">
-          <TagBadge tag={tag} />
-        </span>
-        <span className="flex-1 text-xs text-muted">{usageText}</span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-0.5">
+          <span className="min-w-0 max-w-full text-sm">
+            <TagBadge tag={tag} />
+          </span>
+          <span className="whitespace-nowrap text-xs text-muted">
+            {usageText}
+          </span>
+        </div>
 
         {tag.isSystem && (
-          <span className="inline-flex items-center gap-1 text-xs text-muted">
+          <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-muted">
             <Lock size={12} aria-hidden="true" />
             Da app
           </span>
         )}
 
         {!tag.isSystem && (
-          <div className="flex items-center gap-1">
+          <div className="flex shrink-0 items-center gap-1">
             {tag.isArchived ? (
               <Button
                 variant="ghost"
@@ -229,7 +233,7 @@ function AreaRow({ tag, usage, orphans, destinations }) {
       </div>
 
       {error && (
-        <p role="alert" className="text-xs text-red-600">
+        <p role="alert" className="text-xs text-danger">
           {error}
         </p>
       )}

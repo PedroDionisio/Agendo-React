@@ -8,6 +8,7 @@ function ConfirmDialog({
   confirmLabel,
   confirmVariant = "danger",
   isLoading,
+  isConfirmDisabled = false,
   onConfirm,
   onCancel,
 }) {
@@ -38,7 +39,7 @@ function ConfirmDialog({
       aria-labelledby={titleId}
       onCancel={handleCancel}
       onClick={handleBackdropClick}
-      className="w-[calc(100%-2rem)] max-w-sm rounded-xl border border-line bg-surface p-0 text-ink shadow-lg backdrop:bg-ink/40"
+      className="w-[calc(100%-2rem)] max-w-sm rounded-xl border border-line bg-surface p-0 text-ink shadow-lg backdrop:bg-black/50"
     >
       <div className="space-y-3 p-5">
         <h2 id={titleId} className="text-lg font-semibold">
@@ -59,7 +60,7 @@ function ConfirmDialog({
             type="button"
             variant={confirmVariant}
             onClick={onConfirm}
-            disabled={isLoading}
+            disabled={isLoading || isConfirmDisabled}
           >
             {confirmLabel}
           </Button>

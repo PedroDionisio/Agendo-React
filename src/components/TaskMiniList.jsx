@@ -61,8 +61,8 @@ function MiniItem({ task, showDates }) {
         aria-pressed={task.isCompleted}
         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-wait ${
           task.isCompleted
-            ? "border-accent bg-accent text-white"
-            : "border-line hover:border-accent"
+            ? "border-accent bg-accent text-on-accent"
+            : "border-control hover:border-accent"
         }`}
       >
         {task.isCompleted && <Check size={12} strokeWidth={3} />}
@@ -84,7 +84,7 @@ function MiniItem({ task, showDates }) {
           size={14}
           role="img"
           aria-label="Prioritária"
-          className="shrink-0 fill-amber-400 text-amber-600"
+          className="shrink-0 fill-star text-star-line"
         />
       )}
       {showDates && (

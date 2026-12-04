@@ -37,7 +37,7 @@ function ColorPicker({ value, onChange }) {
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onChange(key)}
             onKeyDown={(e) => handleKeyDown(e, index)}
-            className={`flex h-6 w-6 items-center justify-center rounded-full text-white transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            className={`flex h-6 w-6 items-center justify-center rounded-full text-on-tag-solid transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               isSelected ? "ring-2 ring-ink ring-offset-2" : ""
             }`}
             style={{ backgroundColor: solid }}

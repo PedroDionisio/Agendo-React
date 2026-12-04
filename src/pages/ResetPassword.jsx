@@ -34,7 +34,7 @@ function ResetPassword() {
           </p>
           <Link
             to="/recuperar-password"
-            className="flex w-full justify-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-hover"
+            className="flex w-full justify-center rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover"
           >
             Pedir novo link
           </Link>

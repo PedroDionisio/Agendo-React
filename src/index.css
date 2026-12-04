@@ -3,6 +3,96 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    color-scheme: light;
+    --color-canvas: 247 247 245;
+    --color-surface: 255 255 255;
+    --color-ink: 43 42 39;
+    --color-muted: 107 105 99;
+    --color-line: 230 229 225;
+    --color-control: 141 138 131;
+    --color-panel: 43 42 39;
+    --color-accent: 39 71 230;
+    --color-accent-hover: 29 54 192;
+    --color-accent-soft: 234 238 255;
+    --color-on-accent: 255 255 255;
+    --color-danger: 201 42 42;
+    --color-danger-soft: 254 242 242;
+    --color-danger-solid: 220 38 38;
+    --color-success: 21 128 61;
+    --color-warning: 146 64 14;
+    --color-warning-soft: 255 251 235;
+    --color-star: 251 191 36;
+    --color-star-line: 180 83 9;
+    --color-on-tag-solid: 255 255 255;
+    --tag-cinzento-bg: 227 226 224;
+    --tag-cinzento-text: 50 48 44;
+    --tag-cinzento-solid: 120 119 116;
+    --tag-castanho-bg: 238 224 218;
+    --tag-castanho-text: 68 42 30;
+    --tag-castanho-solid: 159 107 83;
+    --tag-laranja-bg: 250 222 201;
+    --tag-laranja-text: 73 41 14;
+    --tag-laranja-solid: 217 115 13;
+    --tag-verde-bg: 219 237 219;
+    --tag-verde-text: 28 56 41;
+    --tag-verde-solid: 68 131 97;
+    --tag-azul-bg: 211 229 239;
+    --tag-azul-text: 24 51 71;
+    --tag-azul-solid: 51 126 169;
+    --tag-roxo-bg: 232 222 238;
+    --tag-roxo-text: 65 36 84;
+    --tag-roxo-solid: 144 101 176;
+    --tag-rosa-bg: 245 224 233;
+    --tag-rosa-text: 76 35 55;
+    --tag-rosa-solid: 193 76 138;
+  }
+
+  .dark {
+    color-scheme: dark;
+    --color-canvas: 25 25 25;
+    --color-surface: 35 35 35;
+    --color-ink: 232 231 228;
+    --color-muted: 163 161 155;
+    --color-line: 54 53 51;
+    --color-control: 125 122 116;
+    --color-panel: 28 33 56;
+    --color-accent: 142 162 255;
+    --color-accent-hover: 176 190 255;
+    --color-accent-soft: 38 45 74;
+    --color-on-accent: 15 21 51;
+    --color-danger: 255 138 128;
+    --color-danger-soft: 58 31 31;
+    --color-danger-solid: 220 38 38;
+    --color-success: 76 196 122;
+    --color-warning: 245 200 106;
+    --color-warning-soft: 56 43 18;
+    --color-star: 251 191 36;
+    --color-star-line: 251 191 36;
+    --color-on-tag-solid: 25 25 25;
+    --tag-cinzento-bg: 69 69 69;
+    --tag-cinzento-text: 227 226 224;
+    --tag-cinzento-solid: 155 155 155;
+    --tag-castanho-bg: 79 58 48;
+    --tag-castanho-text: 240 221 212;
+    --tag-castanho-solid: 186 133 111;
+    --tag-laranja-bg: 92 59 35;
+    --tag-laranja-text: 251 220 196;
+    --tag-laranja-solid: 199 125 72;
+    --tag-verde-bg: 43 74 55;
+    --tag-verde-text: 211 238 219;
+    --tag-verde-solid: 82 158 114;
+    --tag-azul-bg: 40 64 92;
+    --tag-azul-text: 212 232 246;
+    --tag-azul-solid: 55 154 211;
+    --tag-roxo-bg: 67 52 90;
+    --tag-roxo-text: 234 220 247;
+    --tag-roxo-solid: 157 104 211;
+    --tag-rosa-bg: 83 50 70;
+    --tag-rosa-text: 248 219 233;
+    --tag-rosa-solid: 209 87 150;
+  }
+
   body {
     @apply bg-canvas text-ink antialiased;
   }
@@ -20,7 +110,7 @@
   --fc-classic-button-outline: theme("colors.accent.DEFAULT / 30%");
   --fc-classic-button-foreground: theme("colors.ink");
   --fc-classic-primary: theme("colors.accent.DEFAULT");
-  --fc-classic-primary-foreground: #fff;
+  --fc-classic-primary-foreground: theme("colors.on-accent");
   --fc-classic-event: var(--fc-classic-primary);
   --fc-classic-event-contrast: var(--fc-classic-primary-foreground);
   --fc-classic-background-event: #22c55e;
@@ -28,7 +118,7 @@
   --fc-classic-background-event-foreground-opacity: 50%;
   --fc-classic-highlight: theme("colors.accent.soft");
   --fc-classic-today: theme("colors.canvas");
-  --fc-classic-now: #dc2626;
+  --fc-classic-now: theme("colors.danger.DEFAULT");
   --fc-classic-small-dot-width: 8px;
   --fc-classic-large-dot-width: 10px;
   --fc-classic-background: theme("colors.surface");
@@ -40,6 +130,13 @@
   --fc-classic-muted-foreground: theme("colors.muted");
   --fc-classic-border: theme("colors.line");
   --fc-classic-strong-border: #c9c7c1;
+}
+
+.dark .calendar {
+  --fc-classic-faint: #ffffff0d;
+  --fc-classic-muted: #ffffff1a;
+  --fc-classic-strong: #ffffff2e;
+  --fc-classic-strong-border: #5a5853;
 }
 
 .calendar .is-selected {

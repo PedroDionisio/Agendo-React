@@ -10,14 +10,14 @@ function PriorityToggle({ isPriority, onToggle }) {
         aria-pressed={isPriority}
         className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-full border px-3 py-0.5 text-sm font-medium transition-colors ${
           isPriority
-            ? "border-amber-500/50 bg-amber-50 text-amber-800"
-            : "border-line text-muted hover:border-amber-500/50 hover:text-amber-800"
+            ? "border-star-line bg-warning-soft text-warning"
+            : "border-control text-muted hover:border-star-line hover:text-warning"
         }`}
       >
         <Star
           size={14}
           aria-hidden="true"
-          className={isPriority ? "fill-amber-400 text-amber-600" : ""}
+          className={isPriority ? "fill-star text-star-line" : ""}
         />
         Prioritária
       </button>

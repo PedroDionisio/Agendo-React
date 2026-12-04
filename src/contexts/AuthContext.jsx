@@ -2,15 +2,21 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../services/supabase";
 import {
+  changePassword as changePasswordApi,
+  deleteAccount as deleteAccountApi,
   login,
   logout,
+  logoutEverywhere,
   requestPasswordReset,
   signup,
   updatePassword,
 } from "../services/apiAuth";
 import {
   getProfile,
+  removeAvatar as removeAvatarApi,
+  updatePreferences as updatePreferencesApi,
   updateProfile as updateProfileApi,
+  uploadAvatar as uploadAvatarApi,
 } from "../services/apiProfile";
 
 const AuthContext = createContext();
@@ -65,6 +71,37 @@ function AuthProvider({ children }) {
     setProfile(data);
   }
 
+  async function uploadAvatar(image) {
+    const data = await uploadAvatarApi(userId, image);
+    setProfile(data);
+  }
+
+  async function removeAvatar() {
+    const data = await removeAvatarApi(userId);
+    setProfile(data);
+  }
+
+  async function updatePreferences(changes) {
+    const data = await updatePreferencesApi(userId, {
+      calendarView: profile.calendarView,
+      taskSort: profile.taskSort,
+      ...changes,
+    });
+    setProfile(data);
+  }
+
+  function changePassword({ currentPassword, newPassword }) {
+    return changePasswordApi({
+      email: sessionUser.email,
+      currentPassword,
+      newPassword,
+    });
+  }
+
+  function deleteAccount() {
+    return deleteAccountApi(userId);
+  }
+
   const isCheckingSession = sessionUser === undefined;
   const isLoadingProfile = Boolean(sessionUser) && profile?.id !== userId;
   const isLoading = isCheckingSession || isLoadingProfile;
@@ -77,6 +114,8 @@ function AuthProvider({ children }) {
           name: profile.name || sessionUser.email,
           bio: profile.bio,
           avatarUrl: profile.avatarUrl,
+          calendarView: profile.calendarView ?? "mes",
+          taskSort: profile.taskSort ?? "criacao",
         }
       : null;
 
@@ -92,6 +131,12 @@ function AuthProvider({ children }) {
         requestPasswordReset,
         updatePassword,
         updateProfile,
+        uploadAvatar,
+        removeAvatar,
+        updatePreferences,
+        changePassword,
+        logoutEverywhere,
+        deleteAccount,
       }}
     >
       {children}

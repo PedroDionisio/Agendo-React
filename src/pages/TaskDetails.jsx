@@ -5,6 +5,7 @@ import { useTasks } from "../hooks/useTasks";
 import { useEditTask } from "../hooks/useEditTask";
 import { useTags } from "../hooks/useTags";
 import Button from "../components/Button";
+import CharCount from "../components/CharCount";
 import DateRangeFields from "../components/DateRangeFields";
 import ErrorMessage from "../components/ErrorMessage";
 import Loader from "../components/Loader";
@@ -18,7 +19,11 @@ import { todayISO } from "../utils/dates";
 import { formatDate } from "../utils/formatDate";
 import { inputClass } from "../utils/styles";
 import { findTaskBySlug, taskPath, taskSlug } from "../utils/taskUrl";
-import { validateTask } from "../utils/validateTask";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_TITLE_LENGTH,
+  validateTask,
+} from "../utils/validateTask";
 
 function TaskDetails() {
   const { taskSlug: slug } = useParams();
@@ -36,10 +41,7 @@ function TaskDetails() {
     return (
       <div className="space-y-4 rounded-xl border border-dashed border-line px-4 py-10 text-center">
         <p className="text-muted">Esta tarefa não existe ou foi apagada.</p>
-        <Link
-          to="/tarefas"
-          className="font-medium text-accent hover:underline"
-        >
+        <Link to="/tarefas" className="font-medium text-accent hover:underline">
           Voltar às tarefas
         </Link>
       </div>
@@ -138,7 +140,12 @@ function EditTaskForm({ task, onClose }) {
   function handleSubmit(e) {
     e.preventDefault();
 
-    const validationError = validateTask({ title, ...dates, tagIds });
+    const validationError = validateTask({
+      title,
+      description,
+      ...dates,
+      tagIds,
+    });
     if (validationError) {
       setError(validationError);
       return;
@@ -167,15 +174,25 @@ function EditTaskForm({ task, onClose }) {
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         aria-label="Título"
+        maxLength={MAX_TITLE_LENGTH}
         className={`${inputClass} text-lg font-semibold`}
       />
-      <textarea
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-        aria-label="Descrição"
-        rows={6}
-        className={inputClass}
-      />
+      <div className="space-y-1.5">
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          aria-label="Descrição"
+          aria-describedby="edit-task-description-count"
+          maxLength={MAX_DESCRIPTION_LENGTH}
+          rows={6}
+          className={inputClass}
+        />
+        <CharCount
+          id="edit-task-description-count"
+          length={description.length}
+          max={MAX_DESCRIPTION_LENGTH}
+        />
+      </div>
       <DateRangeFields
         startDate={dates.startDate}
         endDate={dates.endDate}
@@ -196,7 +213,7 @@ function EditTaskForm({ task, onClose }) {
       <div className="flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center">
         <p
           role={error ? "alert" : undefined}
-          className="flex-1 text-sm text-red-600"
+          className="flex-1 text-sm text-danger"
         >
           {error}
         </p>

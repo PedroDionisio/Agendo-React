@@ -1,4 +1,4 @@
-export const MIN_PASSWORD_LENGTH = 6;
+export const MIN_PASSWORD_LENGTH = 8;
 
 export function validatePassword(password, confirmPassword) {
   if (password.length < MIN_PASSWORD_LENGTH)

@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import Button from "./Button";
+import CharCount from "./CharCount";
 import DateRangeFields from "./DateRangeFields";
 import PriorityToggle from "./PriorityToggle";
 import TagPicker from "./TagPicker";
 import { useCreateTask } from "../hooks/useCreateTask";
 import { useTags } from "../hooks/useTags";
 import { todayISO } from "../utils/dates";
-import { validateTask } from "../utils/validateTask";
+import {
+  MAX_DESCRIPTION_LENGTH,
+  MAX_TITLE_LENGTH,
+  validateTask,
+} from "../utils/validateTask";
 
 function AddTask() {
   const { createTask, isCreating } = useCreateTask();
@@ -40,7 +45,12 @@ function AddTask() {
   function handleSubmit(e) {
     e.preventDefault();
 
-    const validationError = validateTask({ title, ...dates, tagIds });
+    const validationError = validateTask({
+      title,
+      description,
+      ...dates,
+      tagIds,
+    });
     if (validationError) {
       setError(validationError);
       return;
@@ -69,18 +79,30 @@ function AddTask() {
         type="text"
         placeholder="Nova tarefa"
         aria-label="Título da tarefa"
+        maxLength={MAX_TITLE_LENGTH}
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        className="w-full bg-transparent text-lg font-medium placeholder:text-muted/60 focus:outline-none"
+        className="w-full bg-transparent text-lg font-medium placeholder:text-muted focus:outline-none"
       />
       <input
         type="text"
         placeholder="Descrição (opcional)"
         aria-label="Descrição da tarefa"
+        aria-describedby={
+          description ? "new-task-description-count" : undefined
+        }
+        maxLength={MAX_DESCRIPTION_LENGTH}
         value={description}
         onChange={(e) => setDescription(e.target.value)}
-        className="mt-1 w-full bg-transparent py-1 text-sm placeholder:text-muted/60 focus:outline-none"
+        className="mt-1 w-full bg-transparent py-1 text-sm placeholder:text-muted focus:outline-none"
       />
+      {description && (
+        <CharCount
+          id="new-task-description-count"
+          length={description.length}
+          max={MAX_DESCRIPTION_LENGTH}
+        />
+      )}
 
       <div className="mt-4 space-y-4 border-t border-line pt-4">
         <DateRangeFields
@@ -104,7 +126,7 @@ function AddTask() {
       <div className="mt-4 flex flex-col-reverse gap-3 border-t border-line pt-4 sm:flex-row sm:items-center">
         <p
           role={error ? "alert" : undefined}
-          className="flex-1 text-sm text-red-600"
+          className="flex-1 text-sm text-danger"
         >
           {error}
         </p>

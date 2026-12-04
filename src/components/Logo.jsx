@@ -9,7 +9,7 @@ function Logo({ light = false }) {
         light ? "text-white" : "text-ink"
       }`}
     >
-      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-white">
+      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-on-accent">
         <Check size={16} strokeWidth={3} />
       </span>
       Gestor

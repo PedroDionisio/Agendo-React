@@ -8,11 +8,20 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useDarkMode } from "../contexts/DarkModeContext";
 import { CHART_DAYS } from "../utils/homeStats";
-
-const COLORS = { criadas: "#2747e6", concluidas: "#16a34a" };
+import { cssColor } from "../utils/themeColors";
 
 function CreatedCompletedChart({ data }) {
+  const { isDarkMode } = useDarkMode();
+  const colors = {
+    criadas: cssColor("--color-accent"),
+    concluidas: cssColor("--color-success"),
+    grid: cssColor("--color-line"),
+    text: cssColor("--color-muted"),
+    ink: cssColor("--color-ink"),
+    surface: cssColor("--color-surface"),
+  };
   const totalCreated = data.reduce((sum, day) => sum + day.criadas, 0);
   const totalCompleted = data.reduce((sum, day) => sum + day.concluidas, 0);
 
@@ -29,33 +38,43 @@ function CreatedCompletedChart({ data }) {
       <div aria-hidden="true">
         <ResponsiveContainer width="100%" height={220}>
           <AreaChart
+            key={String(isDarkMode)}
             data={data}
             accessibilityLayer={false}
             margin={{ top: 5, right: 5, left: -25, bottom: 0 }}
           >
-            <CartesianGrid strokeDasharray="3 3" stroke="#e6e5e1" />
+            <CartesianGrid strokeDasharray="3 3" stroke={colors.grid} />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 11, fill: "#6b6963" }}
+              tick={{ fontSize: 11, fill: colors.text }}
               interval="preserveStartEnd"
               minTickGap={16}
             />
             <YAxis
               allowDecimals={false}
-              tick={{ fontSize: 11, fill: "#6b6963" }}
+              tick={{ fontSize: 11, fill: colors.text }}
             />
-            <Tooltip />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: colors.surface,
+                borderColor: colors.grid,
+                color: colors.ink,
+              }}
+            />
             <Legend
               iconType="circle"
               wrapperStyle={{ fontSize: 12 }}
+              formatter={(value) => (
+                <span style={{ color: colors.ink }}>{value}</span>
+              )}
               itemSorter={(item) => (item.dataKey === "criadas" ? 0 : 1)}
             />
             <Area
               type="monotone"
               dataKey="criadas"
               name="Criadas"
-              stroke={COLORS.criadas}
-              fill={COLORS.criadas}
+              stroke={colors.criadas}
+              fill={colors.criadas}
               fillOpacity={0.12}
               strokeWidth={2}
             />
@@ -63,8 +82,8 @@ function CreatedCompletedChart({ data }) {
               type="monotone"
               dataKey="concluidas"
               name="Concluídas"
-              stroke={COLORS.concluidas}
-              fill={COLORS.concluidas}
+              stroke={colors.concluidas}
+              fill={colors.concluidas}
               fillOpacity={0.12}
               strokeWidth={2}
             />

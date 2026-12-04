@@ -14,6 +14,8 @@ export async function getTags() {
 const TAG_ERRORS = {
   23505: "Já existe uma área com esse nome.",
   23503: "Esta área está a ser usada por tarefas.",
+  54000:
+    "Chegaste ao limite de 50 áreas. Apaga as áreas arquivadas que já não usas para criar novas.",
 };
 
 function toTag(row) {
@@ -45,7 +47,9 @@ export async function updateTag(tagId, { name, color }) {
     .eq("id", tagId);
 
   if (error)
-    throw new Error(TAG_ERRORS[error.code] ?? "Não foi possível guardar a área.");
+    throw new Error(
+      TAG_ERRORS[error.code] ?? "Não foi possível guardar a área.",
+    );
 }
 
 export async function setTagArchived(tagId, isArchived) {

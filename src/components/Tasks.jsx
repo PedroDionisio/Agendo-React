@@ -11,6 +11,8 @@ import { matchesDeadline, NEXT_DAYS } from "../utils/taskFilters";
 import { inputClass, selectClass } from "../utils/styles";
 import { useTasks } from "../hooks/useTasks";
 import { taskPath } from "../utils/taskUrl";
+import { SORT_OPTIONS } from "../utils/taskSort";
+import { useAuth } from "../contexts/AuthContext";
 import { useUpdateTask } from "../hooks/useUpdateTask";
 import { useDeleteTask } from "../hooks/useDeleteTask";
 
@@ -40,31 +42,23 @@ const DEADLINE_OPTIONS = [
   { value: "sem-prazo", label: "Sem prazo" },
 ];
 
-const SORT_OPTIONS = [
-  { value: "criacao", label: "Ordem de criação" },
-  { value: "prazo", label: "Por prazo" },
-  { value: "prioridade", label: "Por prioridade" },
-  { value: "titulo", label: "Por título" },
-];
-
 function compareDeadline(a, b) {
   return (a.endDate ?? "9999-12-31").localeCompare(b.endDate ?? "9999-12-31");
 }
 
-function readParam(searchParams, name, options) {
+function readParam(searchParams, name, options, fallback = options[0].value) {
   const value = searchParams.get(name);
-  return options.some((option) => option.value === value)
-    ? value
-    : options[0].value;
+  return options.some((option) => option.value === value) ? value : fallback;
 }
 
 function Tasks() {
   const { tasks, isLoading } = useTasks();
+  const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filter = readParam(searchParams, "filtro", FILTERS);
   const deadline = readParam(searchParams, "prazo", DEADLINE_OPTIONS);
-  const sortBy = readParam(searchParams, "ordem", SORT_OPTIONS);
+  const sortBy = readParam(searchParams, "ordem", SORT_OPTIONS, user.taskSort);
   const onlyPriority = searchParams.get("prioritarias") === "sim";
   const searchQuery = searchParams.get("pesquisa") ?? "";
   const hasExtraFilters = deadline !== "qualquer" || onlyPriority;
@@ -103,7 +97,9 @@ function Tasks() {
     if (sortBy === "titulo") return a.title.localeCompare(b.title);
     if (sortBy === "prazo") return compareDeadline(a, b);
     if (sortBy === "prioridade")
-      return Number(b.isPriority) - Number(a.isPriority) || compareDeadline(a, b);
+      return (
+        Number(b.isPriority) - Number(a.isPriority) || compareDeadline(a, b)
+      );
     return 0;
   });
 
@@ -161,7 +157,7 @@ function Tasks() {
                 aria-pressed={filter === value}
                 className={`flex-1 rounded px-3 py-1.5 text-sm font-medium transition-colors sm:flex-none ${
                   filter === value
-                    ? "bg-accent text-white"
+                    ? "bg-accent text-on-accent"
                     : "text-muted hover:text-accent"
                 }`}
               >
@@ -171,28 +167,30 @@ function Tasks() {
           </div>
 
           <button
-            onClick={() => updateParam("prioritarias", onlyPriority ? "" : "sim")}
+            onClick={() =>
+              updateParam("prioritarias", onlyPriority ? "" : "sim")
+            }
             aria-pressed={onlyPriority}
             className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
               onlyPriority
-                ? "border-amber-500/50 bg-amber-50 text-amber-800"
-                : "border-line bg-surface text-muted hover:text-amber-800"
+                ? "border-star-line/50 bg-warning-soft text-warning"
+                : "border-line bg-surface text-muted hover:text-warning"
             }`}
           >
             <Star
               size={14}
               aria-hidden="true"
-              className={onlyPriority ? "fill-amber-400 text-amber-600" : ""}
+              className={onlyPriority ? "fill-star text-star-line" : ""}
             />
             Prioritárias
           </button>
 
-          <div className="flex w-full gap-2 sm:ml-auto sm:w-auto">
+          <div className="flex w-full flex-col gap-2 min-[400px]:flex-row sm:ml-auto sm:w-auto">
             <select
               value={deadline}
               aria-label="Filtrar por prazo"
               onChange={(e) => updateParam("prazo", e.target.value, "qualquer")}
-              className={`${selectClass} flex-1 sm:flex-none`}
+              className={`${selectClass} min-[400px]:flex-1 sm:flex-none`}
             >
               {DEADLINE_OPTIONS.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -204,8 +202,10 @@ function Tasks() {
             <select
               value={sortBy}
               aria-label="Ordenar tarefas"
-              onChange={(e) => updateParam("ordem", e.target.value, "criacao")}
-              className={`${selectClass} flex-1 sm:flex-none`}
+              onChange={(e) =>
+                updateParam("ordem", e.target.value, user.taskSort)
+              }
+              className={`${selectClass} min-[400px]:flex-1 sm:flex-none`}
             >
               {SORT_OPTIONS.map(({ value, label }) => (
                 <option key={value} value={value}>
@@ -279,8 +279,8 @@ function TaskItem({ task }) {
         aria-pressed={task.isCompleted}
         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors disabled:cursor-wait ${
           task.isCompleted
-            ? "border-accent bg-accent text-white"
-            : "border-line hover:border-accent"
+            ? "border-accent bg-accent text-on-accent"
+            : "border-control hover:border-accent"
         }`}
       >
         {task.isCompleted && <Check size={14} strokeWidth={3} />}
@@ -324,7 +324,7 @@ function TaskItem({ task }) {
           >
             <Star
               size={18}
-              className={task.isPriority ? "fill-amber-400 text-amber-600" : ""}
+              className={task.isPriority ? "fill-star text-star-line" : ""}
             />
           </IconButton>
         </div>

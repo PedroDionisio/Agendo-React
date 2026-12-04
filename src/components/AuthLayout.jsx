@@ -1,4 +1,5 @@
 import { Check } from "lucide-react";
+import DarkModeToggle from "./DarkModeToggle";
 import Logo from "./Logo";
 
 const PREVIEW_TASKS = [
@@ -10,7 +11,7 @@ const PREVIEW_TASKS = [
 function AuthLayout({ title, subtitle, children }) {
   return (
     <div className="min-h-screen bg-canvas lg:grid lg:grid-cols-2">
-      <aside className="hidden flex-col bg-ink p-12 text-white lg:flex xl:p-16">
+      <aside className="hidden flex-col bg-panel p-12 text-white lg:flex xl:p-16">
         <Logo light />
 
         <div className="my-auto max-w-md space-y-10 xl:max-w-lg">
@@ -37,7 +38,9 @@ function AuthLayout({ title, subtitle, children }) {
                     task.done ? "border-accent bg-accent" : "border-white/30"
                   }`}
                 >
-                  {task.done && <Check size={12} strokeWidth={3} />}
+                  {task.done && (
+                    <Check size={12} strokeWidth={3} className="text-on-accent" />
+                  )}
                 </span>
                 <span
                   className={
@@ -54,7 +57,10 @@ function AuthLayout({ title, subtitle, children }) {
         </div>
       </aside>
 
-      <main className="flex min-h-screen items-center justify-center px-4 py-12">
+      <main className="relative flex min-h-screen items-center justify-center px-4 py-12">
+        <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
+          <DarkModeToggle />
+        </div>
         <div className="w-full max-w-sm space-y-6">
           <div className="lg:hidden">
             <Logo />

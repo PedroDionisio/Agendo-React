@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { removeAvatarFile } from "./apiProfile";
 import { clearRecovery } from "./passwordRecovery";
 
 const ERROR_MESSAGES = {
@@ -10,6 +11,8 @@ const ERROR_MESSAGES = {
     "Foram enviados demasiados emails. Tenta novamente daqui a alguns minutos.",
   "New password should be different from the old password.":
     "A nova palavra-passe tem de ser diferente da anterior.",
+  "Password should be at least 8 characters.":
+    "A palavra-passe tem de ter pelo menos 8 caracteres.",
   "Auth session missing!":
     "O link expirou ou já foi usado. Pede um novo link de recuperação.",
 };
@@ -59,4 +62,33 @@ export async function logout() {
   clearRecovery();
   const { error } = await supabase.auth.signOut();
   if (error) throw translateError(error);
+}
+
+export async function changePassword({ email, currentPassword, newPassword }) {
+  const { error: checkError } = await supabase.auth.signInWithPassword({
+    email,
+    password: currentPassword,
+  });
+  if (checkError?.message === "Invalid login credentials")
+    throw new Error("A palavra-passe atual está errada.");
+  if (checkError) throw translateError(checkError);
+
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw translateError(error);
+}
+
+export async function logoutEverywhere() {
+  clearRecovery();
+  const { error } = await supabase.auth.signOut({ scope: "global" });
+  if (error) throw translateError(error);
+}
+
+export async function deleteAccount(userId) {
+  await removeAvatarFile(userId);
+
+  const { error } = await supabase.rpc("delete_account");
+  if (error) throw new Error("Não foi possível apagar a conta.");
+
+  clearRecovery();
+  await supabase.auth.signOut({ scope: "local" });
 }

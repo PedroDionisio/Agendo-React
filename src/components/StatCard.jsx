@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 
 const TONES = {
   default: "text-accent",
-  danger: "text-red-700",
-  warning: "text-amber-700",
+  danger: "text-danger",
+  warning: "text-warning",
 };
 
 function StatCard({ to, icon, label, value, tone = "default" }) {
@@ -19,7 +19,7 @@ function StatCard({ to, icon, label, value, tone = "default" }) {
         {label}
       </span>
       <span
-        className={`mt-2 block text-3xl font-semibold ${tone === "danger" && value > 0 ? "text-red-700" : ""}`}
+        className={`mt-2 block text-3xl font-semibold ${tone === "danger" && value > 0 ? "text-danger" : ""}`}
       >
         {value}
       </span>

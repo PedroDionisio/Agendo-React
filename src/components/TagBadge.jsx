@@ -10,13 +10,17 @@ function TagBadge({ tag, size = "md" }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full font-medium ${sizes[size]}`}
+      className={`inline-flex max-w-full items-center gap-1 rounded-full font-medium ${sizes[size]}`}
       style={{ backgroundColor: bg, color: text }}
     >
       {tag.isArchived && (
-        <Archive size={size === "sm" ? 10 : 12} aria-hidden="true" />
+        <Archive
+          size={size === "sm" ? 10 : 12}
+          aria-hidden="true"
+          className="shrink-0"
+        />
       )}
-      {tag.name}
+      <span className="truncate">{tag.name}</span>
       {tag.isArchived && <span className="sr-only">, arquivada</span>}
     </span>
   );

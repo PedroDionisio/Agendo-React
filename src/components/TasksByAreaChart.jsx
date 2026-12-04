@@ -1,11 +1,19 @@
 import { Legend, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { useDarkMode } from "../contexts/DarkModeContext";
 import { tagColor } from "../utils/tagColors";
+import { cssColor } from "../utils/themeColors";
 
 function TasksByAreaChart({ data }) {
+  const { isDarkMode } = useDarkMode();
   const coloredData = data.map((item) => ({
     ...item,
-    fill: tagColor(item.color).solid,
+    fill: cssColor(tagColor(item.color).solidVar),
   }));
+  const tooltipStyle = {
+    backgroundColor: cssColor("--color-surface"),
+    borderColor: cssColor("--color-line"),
+    color: cssColor("--color-ink"),
+  };
   const summary = data.map((item) => `${item.name}: ${item.value}`).join(", ");
 
   return (
@@ -22,7 +30,7 @@ function TasksByAreaChart({ data }) {
       ) : (
         <div aria-hidden="true">
           <ResponsiveContainer width="100%" height={220}>
-            <PieChart accessibilityLayer={false}>
+            <PieChart key={String(isDarkMode)} accessibilityLayer={false}>
               <Pie
                 data={coloredData}
                 dataKey="value"
@@ -32,8 +40,17 @@ function TasksByAreaChart({ data }) {
                 paddingAngle={3}
                 rootTabIndex={-1}
               />
-              <Tooltip />
-              <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
+              <Tooltip
+                contentStyle={tooltipStyle}
+                itemStyle={{ color: tooltipStyle.color }}
+              />
+              <Legend
+                iconType="circle"
+                wrapperStyle={{ fontSize: 12 }}
+                formatter={(value) => (
+                  <span style={{ color: tooltipStyle.color }}>{value}</span>
+                )}
+              />
             </PieChart>
           </ResponsiveContainer>
         </div>
