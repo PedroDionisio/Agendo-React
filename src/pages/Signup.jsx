@@ -68,7 +68,7 @@ function Signup() {
   return (
     <AuthLayout
       title="Criar conta"
-      subtitle="Começa com uma lista vazia e uma tarefa de boas-vindas."
+      subtitle="Começas com uma tarefa de boas-vindas para conhecer a app."
     >
       <form
         onSubmit={handleSubmit}

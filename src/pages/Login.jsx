@@ -16,7 +16,8 @@ function Login() {
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const redirectTo = location.state?.from?.pathname ?? "/";
+  const from = location.state?.from;
+  const redirectTo = from ? `${from.pathname}${from.search}` : "/";
   const notice = location.state?.message;
 
   if (isLoading) return <Loader fullPage />;
@@ -37,7 +38,7 @@ function Login() {
   }
 
   return (
-    <AuthLayout title="Iniciar sessão" subtitle="Bem-vindo de volta.">
+    <AuthLayout title="Iniciar sessão" subtitle="Que bom ver-te outra vez.">
       <form
         onSubmit={handleSubmit}
         className="space-y-4 rounded-xl border border-line bg-surface p-6 shadow-sm"

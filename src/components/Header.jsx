@@ -6,7 +6,8 @@ import Avatar from "./Avatar";
 import Logo from "./Logo";
 
 const LINKS = [
-  { to: "/", label: "Tarefas", end: true },
+  { to: "/", label: "Início", end: true },
+  { to: "/tarefas", label: "Tarefas" },
   { to: "/calendario", label: "Calendário" },
   { to: "/perfil", label: "Perfil" },
 ];

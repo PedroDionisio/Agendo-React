@@ -1,6 +1,6 @@
 import { supabase } from "./supabase";
 
-const TASK_FIELDS = "*, tags(id, name)";
+const TASK_FIELDS = "*, tags(id, name, color, archived_at)";
 
 function toTask(row) {
   return {
@@ -11,8 +11,16 @@ function toTask(row) {
     isPriority: row.is_priority,
     startDate: row.start_date,
     endDate: row.end_date,
-    tags: [...row.tags].sort((a, b) => a.name.localeCompare(b.name)),
+    tags: row.tags
+      .map((tag) => ({
+        id: tag.id,
+        name: tag.name,
+        color: tag.color,
+        isArchived: Boolean(tag.archived_at),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name)),
     createdAt: row.created_at,
+    completedAt: row.completed_at,
   };
 }
 

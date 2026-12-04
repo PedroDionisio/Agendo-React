@@ -5,6 +5,7 @@ import Avatar from "../components/Avatar";
 import Button from "../components/Button";
 import ErrorMessage from "../components/ErrorMessage";
 import FormField from "../components/FormField";
+import MyAreas from "../components/MyAreas";
 import Title from "../components/Title";
 import { inputClass } from "../utils/styles";
 
@@ -126,6 +127,8 @@ function Profile() {
           )}
         </div>
       </section>
+
+      <MyAreas />
     </div>
   );
 }

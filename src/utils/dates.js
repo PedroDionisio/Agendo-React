@@ -49,3 +49,12 @@ export function isOverdue(task) {
 export function isOnDay(task, day) {
   return Boolean(task.startDate) && task.startDate <= day && day <= task.endDate;
 }
+
+export function addDaysISO(isoDate, days) {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return toISODate(new Date(year, month - 1, day + days));
+}
+
+export function overlapsRange(task, from, to) {
+  return Boolean(task.startDate) && task.startDate <= to && task.endDate >= from;
+}

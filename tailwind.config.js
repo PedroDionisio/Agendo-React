@@ -19,10 +19,6 @@ export default {
           hover: "#1d36c0",
           soft: "#eaeeff",
         },
-        tag: {
-          DEFAULT: "#7a5634",
-          soft: "#f5ede3",
-        },
       },
     },
   },

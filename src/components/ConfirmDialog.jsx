@@ -6,6 +6,7 @@ function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  confirmVariant = "danger",
   isLoading,
   onConfirm,
   onCancel,
@@ -43,7 +44,7 @@ function ConfirmDialog({
         <h2 id={titleId} className="text-lg font-semibold">
           {title}
         </h2>
-        <p className="text-sm text-muted">{children}</p>
+        <div className="space-y-3 text-sm text-muted">{children}</div>
         <div className="flex justify-end gap-2 pt-2">
           <Button
             type="button"
@@ -56,7 +57,7 @@ function ConfirmDialog({
           </Button>
           <Button
             type="button"
-            variant="danger"
+            variant={confirmVariant}
             onClick={onConfirm}
             disabled={isLoading}
           >

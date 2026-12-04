@@ -36,7 +36,10 @@ function TaskDetails() {
     return (
       <div className="space-y-4 rounded-xl border border-dashed border-line px-4 py-10 text-center">
         <p className="text-muted">Esta tarefa não existe ou foi apagada.</p>
-        <Link to="/" className="font-medium text-accent hover:underline">
+        <Link
+          to="/tarefas"
+          className="font-medium text-accent hover:underline"
+        >
           Voltar às tarefas
         </Link>
       </div>
@@ -87,7 +90,7 @@ function TaskDetails() {
                 </span>
                 {task.isPriority && <PriorityBadge />}
                 {task.tags.map((tag) => (
-                  <TagBadge key={tag.id}>{tag.name}</TagBadge>
+                  <TagBadge key={tag.id} tag={tag} />
                 ))}
                 <span className="ml-1 text-muted">
                   Criada a {formatDate(task.createdAt)}

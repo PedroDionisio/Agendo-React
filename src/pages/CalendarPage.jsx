@@ -176,7 +176,7 @@ function CalendarPage() {
                     <TaskDates task={task} />
                     {task.isPriority && <PriorityBadge />}
                     {task.tags.map((tag) => (
-                      <TagBadge key={tag.id}>{tag.name}</TagBadge>
+                      <TagBadge key={tag.id} tag={tag} size="sm" />
                     ))}
                   </div>
                 </div>

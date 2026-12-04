@@ -21,6 +21,7 @@ import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+const HomePage = lazy(() => import("./pages/HomePage"));
 
 const router = createBrowserRouter([
   { path: "/login", element: <Login /> },
@@ -34,7 +35,15 @@ const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { path: "/", element: <TasksPage /> },
+      {
+        path: "/",
+        element: (
+          <Suspense fallback={<Loader />}>
+            <HomePage />
+          </Suspense>
+        ),
+      },
+      { path: "/tarefas", element: <TasksPage /> },
       { path: "/tarefas/:taskSlug", element: <TaskDetails /> },
       {
         path: "/calendario",
