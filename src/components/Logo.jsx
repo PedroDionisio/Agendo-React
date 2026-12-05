@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { APP_NAME } from "../utils/appName";
 
 function LogoMark() {
   return (
@@ -32,7 +33,7 @@ function Logo({ light = false }) {
       }`}
     >
       <LogoMark />
-      Gestor
+      {APP_NAME}
     </Link>
   );
 }

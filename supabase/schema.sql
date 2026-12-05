@@ -1,5 +1,5 @@
 -- =============================================================================
--- Gestor de Tarefas - esquema da base de dados (Supabase / PostgreSQL)
+-- Agendo - esquema da base de dados (Supabase / PostgreSQL)
 -- Instalação do zero: correr uma vez no SQL Editor do Supabase.
 -- Numa BD que já existe, correr só as migrações em falta (supabase/migrations).
 --

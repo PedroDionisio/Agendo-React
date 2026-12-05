@@ -1,5 +1,6 @@
 import { getTags } from "../services/apiTags";
 import { getTasks } from "../services/apiTasks";
+import { APP_NAME } from "./appName";
 import { todayISO } from "./dates";
 
 function buildExport(user, tasks, tags) {
@@ -36,7 +37,7 @@ export async function exportData(user) {
 
   const link = document.createElement("a");
   link.href = url;
-  link.download = `gestor-de-tarefas-${todayISO()}.json`;
+  link.download = `${APP_NAME.toLowerCase()}-${todayISO()}.json`;
   link.click();
   URL.revokeObjectURL(url);
 }

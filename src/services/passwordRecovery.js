@@ -1,4 +1,4 @@
-const RECOVERY_KEY = "gestor-password-recovery";
+const RECOVERY_KEY = "agendo-password-recovery";
 
 export function markRecoveryFromUrl() {
   if (window.location.hash.includes("type=recovery"))
