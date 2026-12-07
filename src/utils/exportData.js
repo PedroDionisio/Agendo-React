@@ -3,7 +3,7 @@ import { getTasks } from "../services/apiTasks";
 import { APP_NAME } from "./appName";
 import { todayISO } from "./dates";
 
-function buildExport(user, tasks, tags) {
+export function buildExport(user, tasks, tags) {
   return {
     exportadoEm: new Date().toISOString(),
     perfil: { nome: user.name, email: user.email, sobreMim: user.bio },

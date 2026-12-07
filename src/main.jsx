@@ -20,6 +20,7 @@ import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 
 import TasksPage from "./pages/TasksPage";
+import ArchivePage from "./pages/ArchivePage";
 import TaskDetails from "./pages/TaskDetails";
 import Loader from "./components/Loader";
 import Settings from "./pages/Settings";
@@ -49,6 +50,7 @@ const router = createBrowserRouter([
         ),
       },
       { path: "/tarefas", element: <TasksPage /> },
+      { path: "/tarefas/arquivo", element: <ArchivePage /> },
       { path: "/tarefas/:taskSlug", element: <TaskDetails /> },
       {
         path: "/calendario",

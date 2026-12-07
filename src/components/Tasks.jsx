@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Check, Search, Star, Trash2 } from "lucide-react";
 import IconButton from "./IconButton";
+import TodayProgress from "./TodayProgress";
 import Loader from "./Loader";
 import ConfirmDialog from "./ConfirmDialog";
 import TagBadge from "./TagBadge";
@@ -11,7 +12,7 @@ import { matchesDeadline, NEXT_DAYS } from "../utils/taskFilters";
 import { inputClass, selectClass } from "../utils/styles";
 import { useTasks } from "../hooks/useTasks";
 import { taskPath } from "../utils/taskUrl";
-import { SORT_OPTIONS } from "../utils/taskSort";
+import { SORT_OPTIONS, sortTasks } from "../utils/taskSort";
 import { useAuth } from "../contexts/AuthContext";
 import { useUpdateTask } from "../hooks/useUpdateTask";
 import { useDeleteTask } from "../hooks/useDeleteTask";
@@ -30,9 +31,21 @@ const FILTERS = [
   {
     value: "concluidas",
     label: "Concluídas",
-    emptyMessage: "Ainda não concluíste nenhuma tarefa.",
+    emptyMessage: "Não concluíste nenhuma tarefa nos últimos 30 dias.",
   },
 ];
+
+const PAGE_SIZE = 25;
+
+function pendingFirst(tasks, sortBy) {
+  const pending = tasks.filter((task) => !task.isCompleted);
+  const completed = tasks.filter((task) => task.isCompleted);
+  if (sortBy === "criacao")
+    completed.sort((a, b) =>
+      (b.completedAt ?? "").localeCompare(a.completedAt ?? ""),
+    );
+  return [...pending, ...completed];
+}
 
 const DEADLINE_OPTIONS = [
   { value: "qualquer", label: "Qualquer prazo" },
@@ -41,10 +54,6 @@ const DEADLINE_OPTIONS = [
   { value: "atrasadas", label: "Atrasadas" },
   { value: "sem-prazo", label: "Sem prazo" },
 ];
-
-function compareDeadline(a, b) {
-  return (a.endDate ?? "9999-12-31").localeCompare(b.endDate ?? "9999-12-31");
-}
 
 function readParam(searchParams, name, options, fallback = options[0].value) {
   const value = searchParams.get(name);
@@ -55,6 +64,19 @@ function Tasks() {
   const { tasks, isLoading } = useTasks();
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const listKey = searchParams.toString();
+  const [pagination, setPagination] = useState({
+    key: listKey,
+    count: PAGE_SIZE,
+  });
+  const visibleCount =
+    pagination.key === listKey ? pagination.count : PAGE_SIZE;
+  const listRef = useRef(null);
+  const focusIndexRef = useRef(null);
+
+  function setVisibleCount(update) {
+    setPagination({ key: listKey, count: update(visibleCount) });
+  }
 
   const filter = readParam(searchParams, "filtro", FILTERS);
   const deadline = readParam(searchParams, "prazo", DEADLINE_OPTIONS);
@@ -74,12 +96,6 @@ function Tasks() {
     );
   }
 
-  const numCompleted = tasks.filter((task) => task.isCompleted).length;
-  const numTotal = tasks.length;
-  const percentCompleted = numTotal
-    ? Math.round((numCompleted / numTotal) * 100)
-    : 0;
-
   const today = todayISO();
   const filteredTasks = tasks
     .filter((task) => {
@@ -93,15 +109,24 @@ function Tasks() {
       task.title.toLowerCase().includes(searchQuery.toLowerCase()),
     );
 
-  const sortedTasks = [...filteredTasks].sort((a, b) => {
-    if (sortBy === "titulo") return a.title.localeCompare(b.title);
-    if (sortBy === "prazo") return compareDeadline(a, b);
-    if (sortBy === "prioridade")
-      return (
-        Number(b.isPriority) - Number(a.isPriority) || compareDeadline(a, b)
-      );
-    return 0;
-  });
+  const sortedTasks = pendingFirst(sortTasks(filteredTasks, sortBy), sortBy);
+  const visibleTasks = sortedTasks.slice(0, visibleCount);
+  const remaining = sortedTasks.length - visibleTasks.length;
+
+  function showMore() {
+    focusIndexRef.current = visibleCount;
+    setVisibleCount((count) => count + PAGE_SIZE);
+  }
+
+  useEffect(
+    function () {
+      if (focusIndexRef.current === null) return;
+      const items = listRef.current?.querySelectorAll(":scope > li");
+      items?.[focusIndexRef.current]?.querySelector("a")?.focus();
+      focusIndexRef.current = null;
+    },
+    [visibleCount],
+  );
 
   function clearFilters() {
     setSearchParams({}, { replace: true });
@@ -115,22 +140,7 @@ function Tasks() {
 
   return (
     <section className="space-y-4">
-      {numTotal > 0 && (
-        <div className="space-y-2">
-          <div className="flex items-baseline justify-between text-sm">
-            <span className="font-medium">
-              {numCompleted} de {numTotal} tarefas concluídas
-            </span>
-            <span className="text-muted">{percentCompleted}%</span>
-          </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-line">
-            <div
-              className="h-full rounded-full bg-accent transition-[width] duration-500"
-              style={{ width: `${percentCompleted}%` }}
-            />
-          </div>
-        </div>
-      )}
+      {tasks.length > 0 && <TodayProgress tasks={tasks} />}
 
       <div className="space-y-2">
         <div className="relative">
@@ -234,12 +244,32 @@ function Tasks() {
         </p>
       )}
 
-      {sortedTasks.length > 0 && (
-        <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-          {sortedTasks.map((task) => (
+      {visibleTasks.length > 0 && (
+        <ul
+          ref={listRef}
+          className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface"
+        >
+          {visibleTasks.map((task) => (
             <TaskItem key={task.id} task={task} />
           ))}
         </ul>
+      )}
+
+      {sortedTasks.length > PAGE_SIZE && (
+        <div className="flex flex-col items-center gap-2 pt-1">
+          <p className="text-sm text-muted" aria-live="polite">
+            A mostrar {visibleTasks.length} de {sortedTasks.length}
+          </p>
+          {remaining > 0 && (
+            <button
+              type="button"
+              onClick={showMore}
+              className="rounded-md border border-control bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-canvas"
+            >
+              Ver mais {Math.min(PAGE_SIZE, remaining)}
+            </button>
+          )}
+        </div>
       )}
     </section>
   );

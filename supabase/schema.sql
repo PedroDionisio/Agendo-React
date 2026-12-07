@@ -56,6 +56,9 @@ create table public.tasks (
 
 create index tasks_user_id_idx on public.tasks (user_id);
 create index tasks_dates_idx on public.tasks (user_id, start_date, end_date);
+-- Lista principal e arquivo: concluídas há mais de 30 dias ficam no arquivo.
+create index tasks_user_completed_idx
+  on public.tasks (user_id, is_completed, completed_at desc);
 
 -- Tags (na app chamam-se "áreas").
 -- user_id null = tag do sistema, visível para todos e só de leitura.
@@ -578,8 +581,8 @@ create constraint trigger task_tags_keep_one
   deferrable initially deferred
   for each row execute function public.check_task_has_tag();
 
--- Máximo por conta: 1000 tarefas e 50 áreas (contam todas, também as
--- concluídas e as arquivadas).
+-- Máximo por conta: 1000 tarefas ativas (por fazer ou concluídas nos últimos
+-- 30 dias), 10 000 no total e 50 áreas (contam também as arquivadas).
 -- O lock evita que dois pedidos ao mesmo tempo passem os dois o limite.
 -- 54000 = "program_limit_exceeded": a app usa o código para mostrar a mensagem.
 
@@ -596,16 +599,27 @@ begin
 
   perform pg_advisory_xact_lock(hashtext(tg_table_name || new.user_id::text));
 
-  if tg_table_name = 'tasks'
-    and (select count(*) from public.tasks where user_id = new.user_id) >= 1000
-  then
-    raise exception 'Chegaste ao limite de 1000 tarefas.' using errcode = '54000';
+  if tg_table_name = 'tasks' then
+    if (
+      select count(*) from public.tasks
+      where user_id = new.user_id
+        and (not is_completed or completed_at >= now() - interval '30 days')
+    ) >= 1000 then
+      raise exception 'Chegaste ao limite de 1000 tarefas ativas (por fazer ou concluídas nos últimos 30 dias). Apaga as que já não precisas para criar novas.'
+        using errcode = '54000';
+    end if;
+
+    if (select count(*) from public.tasks where user_id = new.user_id) >= 10000 then
+      raise exception 'Chegaste ao limite de 10 000 tarefas. Apaga tarefas do arquivo para criar novas.'
+        using errcode = '54000';
+    end if;
   end if;
 
   if tg_table_name = 'tags'
     and (select count(*) from public.tags where user_id = new.user_id) >= 50
   then
-    raise exception 'Chegaste ao limite de 50 áreas.' using errcode = '54000';
+    raise exception 'Chegaste ao limite de 50 áreas. Apaga as áreas arquivadas que já não usas para criar novas.'
+      using errcode = '54000';
   end if;
 
   return new;

@@ -1,4 +1,9 @@
 import { supabase } from "./supabase";
+import {
+  archiveCutoff,
+  ARCHIVE_PAGE_SIZE,
+  completedRange,
+} from "../utils/archive";
 
 const LIMIT_REACHED = "54000";
 const TASK_FIELDS = "*, tags(id, name, color, archived_at)";
@@ -38,9 +43,76 @@ export async function getTasks() {
   const { data, error } = await supabase
     .from("tasks")
     .select(TASK_FIELDS)
+    .or(
+      `is_completed.eq.false,completed_at.gte.${archiveCutoff().toISOString()}`,
+    )
     .order("created_at");
 
   if (error) throw new Error("Não foi possível carregar as tarefas.");
+  return data.map(toTask);
+}
+
+function escapeLike(text) {
+  return text.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+export async function getArchivedTasks({
+  page = 0,
+  year,
+  month,
+  day,
+  search,
+  tagId,
+}) {
+  const cutoff = archiveCutoff();
+  const { from, to } = completedRange({ year, month, day });
+  const fields = tagId
+    ? `${TASK_FIELDS}, task_tags!inner(tag_id)`
+    : TASK_FIELDS;
+
+  let query = supabase
+    .from("tasks")
+    .select(fields, { count: "exact" })
+    .eq("is_completed", true)
+    .lt("completed_at", (to && to < cutoff ? to : cutoff).toISOString());
+
+  if (from) query = query.gte("completed_at", from.toISOString());
+  if (search?.trim())
+    query = query.ilike("title", `%${escapeLike(search.trim())}%`);
+  if (tagId) query = query.eq("task_tags.tag_id", tagId);
+
+  const start = page * ARCHIVE_PAGE_SIZE;
+  const { data, count, error } = await query
+    .order("completed_at", { ascending: false })
+    .order("id", { ascending: false })
+    .range(start, start + ARCHIVE_PAGE_SIZE - 1);
+
+  if (error) throw new Error("Não foi possível carregar o arquivo.");
+  return { tasks: data.map(toTask), total: count };
+}
+
+export async function getArchivedTasksInRange(fromDate, toDate) {
+  const { data, error } = await supabase
+    .from("tasks")
+    .select(TASK_FIELDS)
+    .eq("is_completed", true)
+    .lt("completed_at", archiveCutoff().toISOString())
+    .lte("start_date", toDate)
+    .gte("end_date", fromDate);
+
+  if (error)
+    throw new Error("Não foi possível carregar as tarefas do calendário.");
+  return data.map(toTask);
+}
+
+export async function getTaskByShortId(shortId) {
+  const { data, error } = await supabase
+    .from("tasks")
+    .select(TASK_FIELDS)
+    .gte("id", `${shortId}-0000-0000-0000-000000000000`)
+    .lte("id", `${shortId}-ffff-ffff-ffff-ffffffffffff`);
+
+  if (error) throw new Error("Não foi possível carregar a tarefa.");
   return data.map(toTask);
 }
 
@@ -64,7 +136,7 @@ export async function createTask({
   if (error)
     throw new Error(
       error.code === LIMIT_REACHED
-        ? "Chegaste ao limite de 1000 tarefas. Apaga tarefas concluídas que já não precisas para criar novas."
+        ? error.message
         : "Não foi possível criar a tarefa.",
     );
   return data;

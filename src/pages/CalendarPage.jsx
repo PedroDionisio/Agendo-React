@@ -19,15 +19,39 @@ import { useTasks } from "../hooks/useTasks";
 import { useAuth } from "../contexts/AuthContext";
 import { taskPath } from "../utils/taskUrl";
 import { getDayStatus, tasksOnDay } from "../utils/calendarStatus";
-import { formatDateRange, todayISO, toISODate } from "../utils/dates";
+import {
+  addDaysISO,
+  formatDateRange,
+  todayISO,
+  toISODate,
+} from "../utils/dates";
+import { useArchivedTasksInRange } from "../hooks/useArchivedTasksInRange";
 
 function CalendarPage() {
-  const { tasks, isLoading, error } = useTasks();
+  const { tasks: activeTasks, isLoading, error } = useTasks();
   const { user } = useAuth();
   const [selectedDay, setSelectedDay] = useState(todayISO());
+  const [range, setRange] = useState(null);
+  const archivedTasks = useArchivedTasksInRange(range);
+
+  const tasks = useMemo(() => {
+    const ids = new Set(activeTasks.map((task) => task.id));
+    return [
+      ...activeTasks,
+      ...archivedTasks.filter((task) => !ids.has(task.id)),
+    ];
+  }, [activeTasks, archivedTasks]);
 
   const dayStatus = useMemo(() => getDayStatus(tasks), [tasks]);
   const dayTasks = tasksOnDay(tasks, selectedDay);
+
+  function handleDatesSet({ start, end }) {
+    const from = toISODate(start);
+    const to = addDaysISO(toISODate(end), -1);
+    setRange((current) =>
+      current?.from === from && current?.to === to ? current : { from, to },
+    );
+  }
 
   function getDayLabel(day) {
     const status = dayStatus[day];
@@ -113,6 +137,7 @@ function CalendarPage() {
             user.calendarView === "semana" ? "dayGridWeek" : "dayGridMonth"
           }
           locale={ptLocale}
+          datesSet={handleDatesSet}
           headerToolbar={{
             start: "prev,next today",
             center: "title",

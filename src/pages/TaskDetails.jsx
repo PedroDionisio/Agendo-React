@@ -18,7 +18,13 @@ import TextExpander from "../components/TextExpander";
 import { todayISO } from "../utils/dates";
 import { formatDate } from "../utils/formatDate";
 import { inputClass } from "../utils/styles";
-import { findTaskBySlug, taskPath, taskSlug } from "../utils/taskUrl";
+import {
+  findTaskBySlug,
+  shortIdFromSlug,
+  taskPath,
+  taskSlug,
+} from "../utils/taskUrl";
+import { useTaskByShortId } from "../hooks/useTaskByShortId";
 import {
   MAX_DESCRIPTION_LENGTH,
   MAX_TITLE_LENGTH,
@@ -29,13 +35,20 @@ function TaskDetails() {
   const { taskSlug: slug } = useParams();
   const { tasks, isLoading, error } = useTasks();
   const navigate = useNavigate();
-  const task = findTaskBySlug(tasks, slug);
+  const activeTask = findTaskBySlug(tasks, slug);
+  const shortId = shortIdFromSlug(slug);
+  const archived = useTaskByShortId(
+    shortId,
+    !isLoading && !activeTask && Boolean(shortId),
+  );
+  const task = activeTask ?? findTaskBySlug(archived.tasks, slug);
 
   const [isEditing, setIsEditing] = useState(false);
 
-  if (isLoading) return <Loader />;
+  if (isLoading || archived.isLoading) return <Loader />;
 
-  if (error) return <ErrorMessage>{error.message}</ErrorMessage>;
+  const loadError = error ?? archived.error;
+  if (loadError) return <ErrorMessage>{loadError.message}</ErrorMessage>;
 
   if (!task)
     return (
