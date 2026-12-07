@@ -2,7 +2,7 @@
  
 Aplicação web para organizar tarefas do dia a dia, com prazos, áreas, calendário e estatísticas. Começou como projeto de aprendizagem em React. Hoje tem autenticação real, uma base de dados relacional com regras de segurança, modo escuro, acessibilidade e testes automáticos.
  
-Vercel: _(link disponível após a publicação)_
+Vercel: https://agendo-react.vercel.app/login
  
 ## Tecnologias
  
