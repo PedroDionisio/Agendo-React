@@ -104,7 +104,7 @@ Alguns dos casos verificados:
  
 | Área | Caso |
 | --- | --- |
-| Limites | 255 caracteres são aceites e 256 recusados; colar 6000 caracteres fica com 5000 |
+| Limites | 255 caracteres são aceites e 256 recusados; colar 6000 caracteres automaticamente corta 1000 e fica com 5000 |
 | Limites | A 1001.ª tarefa ativa mostra a mensagem do limite sem perder o que a pessoa escreveu; as arquivadas não contam |
 | Arquivo | Uma tarefa concluída há 29 dias e 23 horas fica na lista; com 30 dias e 1 minuto passa para o arquivo |
 | Datas | Tarefas que atravessam a passagem de ano, o 29 de fevereiro e a mudança de hora |
@@ -122,14 +122,22 @@ Alguns dos casos verificados:
 | Os gráficos ficavam com as cores do tema anterior | A classe `dark` só era aplicada depois de o React desenhar os gráficos | Aplicar a classe no próprio clique, antes de atualizar o estado |
 | Um teste começou a falhar num dia específico | Dependia da data real do computador | Usar datas relativas a hoje ou fixá-las com `vi.setSystemTime` |
 
-## 📸 Pré-visualização
-
+## Pré-visualização
+ 
 <div align="center">
-  <img width="800" alt="Lista de tarefas com barra de progresso e filtros" src="documentos/Tarefas.png" />
-  <br/>
-  <em>Lista de tarefas com progresso, filtros e pesquisa</em>
-  <br/><br/>
   <table>
+    <tr>
+      <td align="center">
+        <img width="400" alt="Lista de tarefas com barra de progresso e filtros" src="documentos/Tarefas.png" />
+        <br/>
+        <em>Tarefas</em>
+      </td>
+      <td align="center">
+        <img width="400" alt="Calendário mensal com as tarefas de cada dia" src="documentos/Calendario.png" />
+        <br/>
+        <em>Calendário</em>
+      </td>
+    </tr>
     <tr>
       <td align="center">
         <img width="400" alt="Página de login" src="documentos/Login.png" />
