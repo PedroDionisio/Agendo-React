@@ -94,7 +94,7 @@ Para uma base de dados nova, basta correr [`supabase/schema.sql`](supabase/schem
 
 ## Testes
  
-A app tem 163 testes automáticos, com Vitest, React Testing Library e MSW. Correm em poucos segundos, sem internet nem base de dados real.
+A app tem 164 testes automáticos, com Vitest, React Testing Library e MSW. Correm em poucos segundos, sem internet nem base de dados real.
 Os testes unitários cobrem as funções com lógica: validações, datas, ordenação e arquivo. Os testes de componentes fazem o que a pessoa faz (escrever, clicar, confirmar o resultado no ecrã) e procuram os elementos como um leitor de ecrã, pelo papel e pelo texto.
  
 A API do Supabase é simulada ao nível da rede com o MSW. A app corre com o código verdadeiro e só a resposta do servidor é simulada, com as mesmas regras da base de dados.
@@ -120,7 +120,8 @@ Alguns dos casos verificados:
 | --- | --- | --- |
 | Uma tarefa criada logo ao abrir a página não aparecia na lista | O React Query reaproveitava o pedido que ainda estava a decorrer, com os dados antigos | Cancelar os pedidos em curso (`cancelQueries`) antes de pedir os dados de novo |
 | Os gráficos ficavam com as cores do tema anterior | A classe `dark` só era aplicada depois de o React desenhar os gráficos | Aplicar a classe no próprio clique, antes de atualizar o estado |
-| Um teste começou a falhar num dia específico | Dependia da data real do computador | Usar datas relativas a hoje ou fixá-las com `vi.setSystemTime` |
+| Um teste começou a falhar num dia específico | Fixava o "hoje" num dia, mas a função das atrasadas ia buscar a data real do computador | Passar o mesmo dia a todas as funções (`isOverdue(task, today)`) e fixar o relógio nos testes com `vi.setSystemTime` |
+
 
 ## Pré-visualização
  
