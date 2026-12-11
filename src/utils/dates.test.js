@@ -33,6 +33,12 @@ describe("isOverdue", () => {
     vi.setSystemTime(new Date(2026, 11, 8, 0, 1));
     expect(isOverdue({ isCompleted: false, endDate: "2026-12-07" })).toBe(true);
   });
+
+  it("usa o dia que recebe em vez do relógio, quando lhe é passado", () => {
+    const task = { isCompleted: false, endDate: "2026-12-07" };
+    expect(isOverdue(task, "2026-12-07")).toBe(false);
+    expect(isOverdue(task, "2026-12-08")).toBe(true);
+  });
 });
 
 describe("eachDayISO", () => {

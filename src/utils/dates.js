@@ -42,8 +42,8 @@ export function formatDateRange(startDate, endDate) {
   return `${start.day}/${start.month}/${start.year} – ${end.day}/${end.month}/${end.year}`;
 }
 
-export function isOverdue(task) {
-  return !task.isCompleted && Boolean(task.endDate) && task.endDate < todayISO();
+export function isOverdue(task, today = todayISO()) {
+  return !task.isCompleted && Boolean(task.endDate) && task.endDate < today;
 }
 
 export function isOnDay(task, day) {

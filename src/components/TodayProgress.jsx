@@ -5,7 +5,7 @@ function TodayProgress({ tasks }) {
   const todayTasks = tasks.filter((task) => isOnDay(task, today));
   const doneToday = todayTasks.filter((task) => task.isCompleted).length;
   const pending = tasks.filter((task) => !task.isCompleted).length;
-  const overdue = tasks.filter(isOverdue).length;
+  const overdue = tasks.filter((task) => isOverdue(task, today)).length;
   const percent = todayTasks.length
     ? Math.round((doneToday / todayTasks.length) * 100)
     : 0;

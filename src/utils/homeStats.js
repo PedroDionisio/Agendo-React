@@ -7,7 +7,7 @@ export function getStats(tasks, today) {
 
   return {
     pending: pending.length,
-    overdue: pending.filter(isOverdue).length,
+    overdue: pending.filter((task) => isOverdue(task, today)).length,
     today: pending.filter((task) => isOnDay(task, today)).length,
     priority: pending.filter((task) => task.isPriority).length,
   };
